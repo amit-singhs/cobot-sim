@@ -1,0 +1,283 @@
+# cobot-sim
+
+A photoreal simulator of a 6-axis collaborative robot arm (UR5e kinematics with a Robotiq 2F-85 style gripper) that AI agents control through an **MCP server built for the mimik mimOE ecosystem**.
+
+![cobot-sim viewer](docs/screenshot.png)
+
+- **Behaves like the real arm**:
+  - real UR5e geometry and joint limits (6 revolute joints, ±360°, 850 mm reach)
+  - `movej` / `movel` with trapezoidal speed profiles and a motion queue
+  - inverse kinematics with all 8 solutions
+  - singularity checks, and protective stops when the arm hits the table, its base or an object
+  - a parallel gripper that detects and carries objects
+- **Speaks the same commands**: 28 MCP tools named after URScript (`movej`, `movel`, `get_actual_tcp_pose`, …), a URScript interpreter (`run_urscript`), and the classic UR network ports: URScript on `30002` and the dashboard server on `29999`.
+- **mimik native**: the MCP server is written with `@mimik/mcp-kit` and packaged as a **mim** (mimik's serverless microservice) that runs inside **mimOE**. The same code also runs locally in a built-in mimOE emulation, so you can develop without installing anything else.
+- **Looks real**: Three.js with physically based materials (clear-coated paint, brushed aluminium, rubber pads), studio environment lighting and soft shadows.
+- **One colour per robot**: change the joint-cap and body colours and the robot's name. Running several instances on different machines? Give each one its own colour.
+
+---
+
+## 1. Run it on your machine (2 minutes)
+
+You need **Node.js 18 or newer**. Check with:
+
+```bash
+node -v
+```
+
+If that prints nothing or a version below 18, install Node from <https://nodejs.org> (the LTS button) and open a new terminal.
+
+Then:
+
+```bash
+cd cobot-sim
+npm install        # first time only
+npm start
+```
+
+Open **<http://localhost:8090>** in Chrome, Edge, Safari or Firefox. You'll see the arm on its bench and a control panel on the left.
+
+The terminal shows where everything is:
+
+```
+  3D viewer     : http://localhost:8090/
+  MCP endpoint  : http://localhost:8090/api/cobot-sim/v1/mcp   (POST, JSON-RPC 2.0)
+  URScript port : tcp://localhost:30002
+  Dashboard     : tcp://localhost:29999
+```
+
+Stop it with `Ctrl + C`. The robot's state (pose, objects, colour) is saved in `.data/` and restored on the next start. To start from a clean scene, run `npm start -- --fresh`.
+
+### Using the viewer
+
+- **Rotate** the view with a left-drag, **pan** with a right-drag and **zoom** with the scroll wheel. The buttons at the top right switch between camera presets (*Gripper* follows the tool).
+- **Joints**: drag a slider and release it. The arm moves to that angle with a real `movej`.
+- **Gripper**: Open/Close. Closing on an object makes the arm pick it up.
+- **Run pick and place** sends a real URScript program built from the live scene and stacks the teal cube on the orange one.
+- **Path** shows the dashed route of the moves that are queued but haven't run yet.
+- **Activity** (bottom right) lists every command and where it came from: *MCP* (an agent), *URScript*, *Panel* or *Safety*.
+
+---
+
+## 2. Try the MCP tools yourself
+
+Keep `npm start` running in one terminal and use a second terminal for any of these.
+
+### a) The built-in MCP command line (easiest)
+
+```bash
+npm run mcp -- list                                   # every tool and its parameters
+npm run mcp -- describe movel                         # full JSON schema of one tool
+npm run mcp -- call get_robot_status
+npm run mcp -- call get_scene
+npm run mcp -- call movej '{"q":[30,-100,100,-90,-90,0],"units":"deg"}'
+npm run mcp -- call move_to_position x=-0.45 y=0.18 z=0.15 orientation=down motion=joint
+npm run mcp -- call gripper_open
+npm run mcp -- call move_relative dz=-0.123
+npm run mcp -- call gripper_close
+npm run mcp -- call move_relative dz=0.15
+npm run mcp -- watch                                  # live joint readout until the arm stops
+npm run mcp -- script "movej([0,-1.57,1.57,-1.57,-1.57,0], a=1.4, v=1.05)"
+```
+
+Arguments can be a JSON object or `key=value` pairs. Watch the arm move in the browser as you go.
+
+### b) The scripted demo
+
+```bash
+npm run demo
+```
+
+A small "agent" calls the MCP tools to find the cubes, pick up `cube-1` and stack it on `cube-2`, printing every tool call.
+
+### c) Plain HTTP with curl
+
+The MCP endpoint is ordinary JSON-RPC 2.0 over HTTP POST:
+
+```bash
+curl -s http://localhost:8090/api/cobot-sim/v1/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+curl -s http://localhost:8090/api/cobot-sim/v1/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"move_joint","arguments":{"joint":"base","angle":45}}}'
+```
+
+There are more ready-made requests in `examples/curl-examples.sh`. `examples/requests.http` holds the same requests for the VS Code REST Client and JetBrains HTTP client.
+
+### d) MCP Inspector (official visual test tool)
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+In the page that opens, choose **Transport: Streamable HTTP** and **URL: `http://localhost:8090/api/cobot-sim/v1/mcp`**, then click **Connect**. Open **Tools** → **List Tools**, pick one, fill in the form and click **Run Tool**.
+
+### e) An LLM client (Claude Desktop, Claude Code, Cursor, …)
+
+- **Clients that accept an HTTP MCP URL** (for example, Claude Code: `claude mcp add --transport http cobot-sim http://localhost:8090/api/cobot-sim/v1/mcp`): give them the endpoint above.
+- **Clients that only launch local commands (stdio)** use the bridge in this repo. Copy the snippet from `examples/claude_desktop_config.json` into your client's MCP config and change the path to where this folder lives:
+
+  ```json
+  {
+    "mcpServers": {
+      "cobot-sim": {
+        "command": "node",
+        "args": ["/Users/you/dev/cobot-sim/dev-server/stdio-bridge.js", "--url", "http://localhost:8090/api/cobot-sim/v1/mcp"]
+      }
+    }
+  }
+  ```
+
+Then ask the model something like *"Look at the scene and stack the teal cube on the orange cube."*
+
+### f) Talk to it like a real UR controller
+
+```bash
+# URScript (primary interface): one line or a whole def...end program
+printf 'movej([0,-1.2,1.4,-1.77,-1.57,0], a=1.4, v=1.05)\n' | nc localhost 30002
+
+# Dashboard server
+nc localhost 29999
+> robotmode
+> unlock protective stop
+> power off
+```
+
+### g) A mimik agent-kit agent
+
+`examples/agent-kit-agent.js` drives the arm in natural language with **@mimik/agent-kit**, the library mimik agents use inside mimOE.
+
+```bash
+npm install @mimik/agent-kit
+node examples/agent-kit-agent.js "Pick up cube-1 and put it on cube-2"
+```
+
+The LLM comes from `LLM_ENDPOINT` (any OpenAI-compatible endpoint with tool calling). By default it uses mimOE's local inference at `http://localhost:8083/mimik-ai/openai/v1/chat/completions`. See the top of the file for the other settings.
+
+### h) Automated tests
+
+```bash
+npm test
+```
+
+The tests cover kinematics, the motion queue, pick and place, protective stops, the URScript interpreter, MCP over HTTP, and the URScript and dashboard ports.
+
+---
+
+## 3. Several robots, several colours
+
+Each instance has a name and colours. You can set them when the instance starts:
+
+```bash
+npm start -- --name "Cell A" --color teal
+npm start -- --name "Cell B" --color safety_orange --body graphite
+npm start -- --name "Cell C" --color "#7b4fd6"
+```
+
+You can also change them at any time:
+
+- in the viewer, with the swatches at the top right (the name is editable in the panel);
+- or through MCP: `npm run mcp -- call set_appearance accent_color=industrial_yellow name="Cell D"`.
+
+The colour presets are `teal`, `ur_blue`, `safety_orange`, `signal_red`, `industrial_yellow`, `lime`, `violet`, `magenta`, `graphite` and `white`, or any hex colour. Body presets are `white`, `pearl`, `graphite` and `black`.
+
+**Two instances on the same computer** need different ports. Use `serve` here, which skips rebuilding the viewer:
+
+```bash
+npm run serve -- --port 8091 --urscript-port 30012 --dashboard-port 29989 --name "Cell B" --color signal_red
+```
+
+Each port keeps its own saved state.
+
+![Second instance in orange and graphite](docs/screenshot-cell-b.png)
+
+---
+
+## 4. Run it on mimOE (the mimik way)
+
+On mimOE the simulator runs as a **mim** and its MCP endpoint lives at `http://<device>:8083/api/cobot-sim/v1/mcp`. That's where other mimik agents (for example, an agent mim built with `@mimik/agent-kit`) connect, on the same device or across the mimik mesh.
+
+1. **Install and start mimOE** (once). This is mimik's quick installer for macOS and Linux:
+
+   ```bash
+   curl -L https://raw.githubusercontent.com/mimik-mimOE/mimOE-SE/main/install-mimOE-ai.sh | bash
+   ```
+
+   When it finishes, mimOE answers at `http://localhost:8083`. If your mimOE asks for an MCM API key (shown in mimOE Studio → Settings), save it once:
+
+   ```bash
+   mkdir -p ~/.mimoe && echo 'MCM_API_KEY=<your key>' >> ~/.mimoe/mimoe-api-key.env
+   ```
+
+2. **Build the mim image** (webpack → ES5 bundle → mimOE image with mimik's `edge-ms-packager`):
+
+   ```bash
+   npm run mim:build          # creates mim/deploy/cobot-sim-v1-1.0.0.tar
+   ```
+
+3. **Deploy it** through the mimOE MCM API:
+
+   ```bash
+   npm run mim:deploy
+   # name and colour for this device's robot:
+   ROBOT_NAME="Cell A" ROBOT_COLOR=safety_orange npm run mim:deploy -- --redeploy
+   ```
+
+   Other settings: `MIMOE_URL` (default `http://localhost:8083`) and `MCM_API_KEY`.
+
+4. **Open the 3D viewer against the mim on mimOE**:
+
+   ```bash
+   npm run build:viewer       # once
+   npm run viewer:mimoe       # serves the viewer on :8090 and forwards API, URScript and dashboard to mimOE
+   ```
+
+5. **Test the tools on mimOE**: everything in section 2 works with `--url`:
+
+   ```bash
+   npm run mcp -- --url http://localhost:8083/api/cobot-sim/v1/mcp list
+   npm run demo -- --url http://localhost:8083/api/cobot-sim/v1/mcp
+   ```
+
+Before deploying, you can check that the bundle runs in Duktape, the JavaScript engine mimOE uses for mims:
+
+```bash
+pip install dukpy && python3 tools/duktape-check.py
+```
+
+---
+
+## 5. What's in the box
+
+```
+cobot-sim/
+├── core/              Simulation engine, shared by the mim, the viewer and the tests
+│   └── src/           kinematics (FK + analytic IK), motion planner, gripper, collisions,
+│                      command definitions (one per MCP tool), URScript interpreter
+├── mim/               The mimik mim: MCP server built with @mimik/mcp-kit
+│   ├── src/           mimOE entry point (mimikModule.exports), routes, MCP tools
+│   ├── config/        mimOE packaging (default.yml) and start settings (start.json)
+│   └── scripts/       deploy.sh (MCM API: upload image, start mim)
+├── viewer/            Three.js 3D viewer and control panel (Vite)
+├── dev-server/        Local runtime: mimOE context emulation, URScript and dashboard ports, stdio bridge
+├── tools/             MCP command line, demo, Duktape check, command reference generator
+├── examples/          agent-kit agent, Claude Desktop config, curl and .http requests
+└── docs/HOW-IT-WORKS.md   Architecture, robot model and every command explained
+```
+
+How the pieces fit together, and what every command does: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
+
+---
+
+## Troubleshooting
+
+- **The browser shows "Simulator offline".** The server isn't running, or it's running on another port. Start it with `npm start` and check the URL it prints.
+- **`EADDRINUSE` when starting.** Something is already using that port. Use `npm start -- --port 8091`. If 30002 or 29999 are busy, the simulator disables that interface and tells you; it keeps running.
+- **A command returns `Error: Robot is in PROTECTIVE_STOP`.** The arm hit something. Call `unlock_protective_stop`, or press *Unlock* in the panel, then move away from the obstacle.
+- **`movel passes too close to a singularity`.** As on a real UR, a straight line through a wrist singularity isn't possible. Use `movej`, or approach with a different tool orientation.
+- **The viewer feels slow.** Close other GPU-heavy tabs. On laptops, plug in power so the browser can use the faster GPU.
+- **Windows.** Everything works in PowerShell. Use `npm start -- --name "Cell A"` (double quotes), and replace `nc` with any TCP client such as `ncat`.
+
+## License
+
+MIT

@@ -1,0 +1,8 @@
+node_modules/
+.data/
+viewer/dist/
+mim/build/
+mim/deploy/
+.mimoe/
+*.log
+.DS_Store

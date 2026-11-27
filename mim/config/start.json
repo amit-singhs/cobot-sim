@@ -1,0 +1,12 @@
+{
+  "name": "cobot-sim",
+  "image": "cobot-sim-v1",
+  "env": {
+    "MCM.BASE_API_PATH": "/cobot-sim/v1",
+    "MCM.API_ALIAS": "true",
+    "MCM.MAX_EXECUTION_TIME_SEC": "60",
+    "ROBOT_NAME": "Cobot-1",
+    "ROBOT_COLOR": "teal",
+    "ROBOT_BODY_COLOR": "white"
+  }
+}

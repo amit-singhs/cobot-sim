@@ -1,0 +1,4 @@
+package:
+  imageName: cobot-sim
+  imageIndexFilePath: ./build/index.js
+  outputFolder: ./deploy

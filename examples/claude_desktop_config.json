@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "cobot-sim": {
+      "command": "node",
+      "args": [
+        "/Users/you/dev/cobot-sim/dev-server/stdio-bridge.js",
+        "--url",
+        "http://localhost:8090/api/cobot-sim/v1/mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "cobot-sim-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Photoreal 6-DOF robotic arm simulator (UR5e + Robotiq 2F-85 class) with an MCP server built for the mimik mimOE ecosystem.",
+  "type": "module",
+  "workspaces": [
+    "mim",
+    "viewer"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "npm run build:viewer && node dev-server/server.js",
+    "serve": "node dev-server/server.js",
+    "dev": "node dev-server/dev.js",
+    "build:viewer": "npm run build --workspace viewer",
+    "test": "node --test core/test/core.test.mjs dev-server/test/mcp.test.mjs",
+    "mcp": "node tools/mcp-cli.js",
+    "demo": "node tools/demo-pick-place.js",
+    "bridge": "node dev-server/stdio-bridge.js",
+    "mim:build": "npm run build --workspace mim && npm run package --workspace mim",
+    "mim:deploy": "npm run deploy --workspace mim",
+    "viewer:mimoe": "node dev-server/server.js --api http://localhost:8083/api/cobot-sim/v1",
+    "docs": "node tools/gen-command-reference.js --write"
+  }
+}

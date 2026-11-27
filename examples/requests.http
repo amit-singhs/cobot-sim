@@ -1,0 +1,42 @@
+### cobot-sim MCP requests (VS Code "REST Client" extension or JetBrains HTTP client)
+# Local runtime: http://localhost:8090/api/cobot-sim/v1   mimOE: http://localhost:8083/api/cobot-sim/v1
+@base = http://localhost:8090/api/cobot-sim/v1
+
+### Health
+GET {{base}}/healthcheck
+
+### Robot status (REST shortcut)
+GET {{base}}/status
+
+### MCP initialize
+POST {{base}}/mcp
+Content-Type: application/json
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"rest-client","version":"1"}}}
+
+### MCP tools/list
+POST {{base}}/mcp
+Content-Type: application/json
+
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+
+### Move above the teal cube, tool pointing down
+POST {{base}}/mcp
+Content-Type: application/json
+
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"move_to_position","arguments":{"x":-0.45,"y":0.18,"z":0.15,"orientation":"down","motion":"joint"}}}
+
+### Descend and grip
+POST {{base}}/mcp
+Content-Type: application/json
+
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"run_urscript","arguments":{"script":"rq_open()\nmovel(pose_trans(get_actual_tcp_pose(), p[0,0,0.123,0,0,0]), a=0.8, v=0.1)\nrq_close_and_wait()\nmovel(pose_trans(get_actual_tcp_pose(), p[0,0,-0.15,0,0,0]))"}}}
+
+### Run URScript directly (plain text body)
+POST {{base}}/urscript
+Content-Type: text/plain
+
+movej([0, d2r(-90), d2r(90), d2r(-90), d2r(-90), 0], a=1.4, v=1.05)
+
+### Full state (what the 3D viewer reads)
+GET {{base}}/state
