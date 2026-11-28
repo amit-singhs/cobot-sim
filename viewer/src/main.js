@@ -8,7 +8,7 @@ import {
 } from '../../core/src/index.js';
 import { createMaterials } from './materials.js';
 import { RobotModel } from './robotModel.js';
-import { buildEnvironment } from './environment.js';
+import { buildEnvironment, BACKDROPS } from './environment.js';
 import { SceneObjects } from './objects.js';
 import { SimLink } from './api.js';
 
@@ -65,10 +65,12 @@ composer.addPass(new OutputPass());
 // robot frame (x, y, z) -> three (x, z, -y)
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);
 const VIEWS = {
-  hero: { pos: V(0.25, -1.7, 0.78), target: V(-0.3, 0.08, 0.2) },
-  front: { pos: V(-0.3, -1.55, 0.45), target: V(-0.3, 0.05, 0.22) },
+  hero: { pos: V(0.3, -2.05, 0.95), target: V(-0.3, 0.08, 0.36) },
+  front: { pos: V(-0.3, -2.0, 0.62), target: V(-0.3, 0.05, 0.4) },
   side: { pos: V(-1.75, 0.05, 0.5), target: V(-0.25, 0.05, 0.22) },
   top: { pos: V(-0.3, 0.02, 1.9), target: V(-0.3, 0.03, 0) },
+  // straight-on view of the arm plane (base at 0°) — the camera position to use for mimic tracking
+  tracking: { pos: V(-0.3, -2.0, 0.42), target: V(-0.3, 0, 0.42) },
   tool: { pos: null, target: null },
 };
 let view = 'hero';
@@ -270,9 +272,9 @@ function updatePath(state) {
   pathLine.geometry.dispose();
   pathLine.geometry = g;
   pathLine.computeLineDistances();
-  pathLine.visible = showPath && pts.length > 3;
+  pathLine.visible = showPath && pts.length > 3 && sceneMode !== 'tracking';
   targetMarker.userData.has = !!last;
-  targetMarker.visible = showPath && !!last;
+  targetMarker.visible = showPath && !!last && sceneMode !== 'tracking';
   if (last) targetMarker.position.set(last[0], last[1], last[2]);
 }
 
@@ -313,7 +315,8 @@ function updateStatus(state, snap, t) {
   $('status-text').textContent = text;
   $('status-sub').textContent = sub;
   $('unlock').hidden = kind !== 'stop';
-  robot.setStatusLight(kind === 'stop' ? 'warn' : kind === 'off' || kind === 'offline' ? 'off' : kind === 'running' ? 'busy' : 'ok');
+  if (sceneMode === 'tracking') robot.setStatusLight('off');
+  else robot.setStatusLight(kind === 'stop' ? 'warn' : kind === 'off' || kind === 'offline' ? 'off' : kind === 'running' ? 'busy' : 'ok');
 }
 
 function updatePanel(state, snap, t) {
@@ -380,8 +383,72 @@ window.addEventListener('resize', () => {
 if (window.matchMedia('(max-width: 820px)').matches) {
   camera.position.copy(V(0.9, -1.6, 0.75));
 }
+/* ------------------------------------------------ camera-tracking scene */
+// Distinct, well-separated hues for the joint caps (none of them near chroma green or blue).
+// Placed so all five are visible to a camera looking at the arm from the front (perpendicular to the arm plane).
+const MARKERS = [
+  { joint: 'Shoulder', color: '#e3262e' },
+  { joint: 'Elbow', color: '#ffd200' },
+  { joint: 'Wrist 1', color: '#1f4fff' },
+  { joint: 'Wrist 2', color: '#ff00c8' },
+  { joint: 'Tool', color: '#ff7a00' },
+];
+const store = {
+  get(k) { try { return localStorage.getItem('cobot-sim.' + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('cobot-sim.' + k, v); } catch (e) { /* storage unavailable */ } },
+};
+let sceneMode = params.get('scene') || store.get('scene') || 'studio';
+let backdrop = params.get('backdrop') || store.get('backdrop') || 'green';
+let markersOn = (params.get('markers') ?? store.get('markers') ?? '1') !== '0';
+
+const bdEl = $('backdrops');
+Object.entries(BACKDROPS).forEach(([name, hex]) => {
+  const b = document.createElement('button');
+  b.className = 'swatch';
+  b.style.setProperty('--c', hex);
+  b.title = name + ' backdrop';
+  b.setAttribute('aria-label', name + ' backdrop');
+  b.dataset.bd = name;
+  b.onclick = () => { backdrop = name; store.set('backdrop', name); applyScene(); };
+  bdEl.appendChild(b);
+});
+
+function applyScene() {
+  const tracking = sceneMode === 'tracking';
+  document.body.classList.toggle('tracking', tracking);
+  env.setMode(sceneMode, backdrop);
+  robot.setTracking(tracking, tracking && markersOn ? MARKERS.map((m) => m.color) : null);
+  if (lastState) robot.setAppearance(lastState.appearance);
+  pathLine.visible = !tracking && showPath && (pathLine.geometry.attributes.position?.count || 0) > 1;
+  targetMarker.visible = !tracking && showPath && !!targetMarker.userData.has;
+  document.querySelectorAll('[data-scene]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === sceneMode)));
+  document.querySelectorAll('#backdrops .swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bd === backdrop)));
+  $('t-markers').setAttribute('aria-pressed', String(markersOn));
+  const legend = $('legend');
+  legend.hidden = !(tracking && markersOn);
+  legend.innerHTML = MARKERS.map((m) => `<span><i style="background:${m.color}"></i>${m.joint}</span>`).join('');
+}
+document.querySelectorAll('[data-scene]').forEach((b) => {
+  b.onclick = () => { sceneMode = b.dataset.scene; store.set('scene', sceneMode); applyScene(); };
+});
+$('t-markers').onclick = () => { markersOn = !markersOn; store.set('markers', markersOn ? '1' : '0'); applyScene(); };
+
+function setUiHidden(hidden) {
+  document.body.classList.toggle('ui-hidden', hidden);
+  if (hidden) toast('Panels hidden. Press H to show them again.');
+}
+$('hide-ui').onclick = () => setUiHidden(true);
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'h' || e.key === 'H') && !/input|textarea/i.test(document.activeElement.tagName)) {
+    setUiHidden(!document.body.classList.contains('ui-hidden'));
+  }
+});
+if (params.get('ui') === '0') document.body.classList.add('ui-hidden');
+
 link.start(120);
-setView('hero');
-camAnim = null;
+applyScene();
+setView(VIEWS[params.get('view')] ? params.get('view') : 'hero');
+if (!params.get('view')) camAnim = null;
+else { camera.position.copy(VIEWS[params.get('view')].pos); controls.target.copy(VIEWS[params.get('view')].target); camAnim = null; }
 frame();
 window.__cobot = { link, robot, camera, controls, ROBOT_MODEL };

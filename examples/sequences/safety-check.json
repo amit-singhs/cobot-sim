@@ -1,0 +1,18 @@
+{
+  "name": "Safety check",
+  "description": "Verifies the safety behaviour: unreachable targets are rejected, driving into the table causes a protective stop, and the robot can be recovered.",
+  "steps": [
+    { "tool": "reset_simulation" },
+    { "log": "1) An out-of-reach target must be rejected" },
+    { "tool": "movel", "args": { "pose": [1.5, 0, 0.3, 3.1416, 0, 0] }, "expect_error": true },
+    { "log": "2) Pushing the tool 50 cm down must end in a protective stop" },
+    { "tool": "move_relative", "args": { "dz": -0.5 } },
+    { "wait": "idle", "expect": { "safety_status": "PROTECTIVE_STOP" } },
+    { "tool": "move_relative", "args": { "dz": 0.1 }, "expect_error": true },
+    { "log": "3) Recover" },
+    { "tool": "unlock_protective_stop", "expect": { "safety": "NORMAL" } },
+    { "tool": "move_relative", "args": { "dz": 0.15 } },
+    { "tool": "move_to_named_position", "args": { "name": "home" } },
+    { "wait": "idle", "expect": { "safety_status": "NORMAL" } }
+  ]
+}

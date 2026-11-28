@@ -23,6 +23,7 @@
     "mim:build": "npm run build --workspace mim && npm run package --workspace mim",
     "mim:deploy": "npm run deploy --workspace mim",
     "viewer:mimoe": "node dev-server/server.js --api http://localhost:8083/api/cobot-sim/v1",
-    "docs": "node tools/gen-command-reference.js --write"
+    "docs": "node tools/gen-command-reference.js --write",
+    "sequence": "node tools/run-sequence.js"
   }
 }

@@ -1,0 +1,14 @@
+{
+  "name": "Draw a square in the air",
+  "description": "Straight-line (movel) moves along a 20 cm square with the tool pointing down.",
+  "steps": [
+    { "tool": "move_to_position", "args": { "x": -0.40, "y": -0.10, "z": 0.25, "orientation": "down", "yaw_deg": 0, "motion": "joint" } },
+    { "tool": "move_relative", "args": { "dy": 0.20, "speed": 0.15 } },
+    { "tool": "move_relative", "args": { "dx": -0.20, "speed": 0.15 } },
+    { "tool": "move_relative", "args": { "dy": -0.20, "speed": 0.15 } },
+    { "tool": "move_relative", "args": { "dx": 0.20, "speed": 0.15 } },
+    { "wait": "idle", "expect": { "safety_status": "NORMAL" } },
+    { "tool": "get_tcp_pose" },
+    { "tool": "move_to_named_position", "args": { "name": "home" } }
+  ]
+}

@@ -202,3 +202,17 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---------------------------------------------------- camera tracking */
+.tracking-only { display: none; }
+body.tracking .tracking-only { display: flex; }
+.backdrops .swatch { border-radius: 6px; }
+body.ui-hidden .pendant, body.ui-hidden .look, body.ui-hidden .feed, body.ui-hidden .endpoint, body.ui-hidden .legend { display: none; }
+.legend {
+  position: fixed; left: 16px; bottom: 16px; display: flex; gap: 10px; padding: 6px 10px;
+  background: rgba(255,255,255,0.88); border-radius: 8px; font-size: 12px;
+}
+.legend[hidden] { display: none; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+body:not(.ui-hidden) .legend { left: 344px; }

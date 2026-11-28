@@ -78,12 +78,20 @@
     <div class="look-row" role="group" aria-label="Body colour">
       <div class="swatches body" id="bodies"></div>
     </div>
+    <div class="look-row" role="group" aria-label="Scene style">
+      <button class="chip" data-scene="studio" aria-pressed="true">Studio</button>
+      <button class="chip" data-scene="tracking" aria-pressed="false">Camera tracking</button>
+      <span class="tracking-only swatches backdrops" id="backdrops" aria-label="Backdrop colour"></span>
+      <button class="chip toggle tracking-only" id="t-markers" aria-pressed="true" title="A distinct colour on each joint cap">Joint markers</button>
+      <button class="chip" id="hide-ui" title="Hide all panels (press H to bring them back)">Hide panels</button>
+    </div>
     <div class="look-row views" role="group" aria-label="Camera">
       <button class="chip" data-view="hero">Hero</button>
       <button class="chip" data-view="front">Front</button>
       <button class="chip" data-view="side">Side</button>
       <button class="chip" data-view="top">Top</button>
       <button class="chip" data-view="tool">Gripper</button>
+      <button class="chip" data-view="tracking" title="Straight-on view of the arm plane, for camera tracking">Tracking cam</button>
       <button class="chip toggle" id="t-path" aria-pressed="true">Path</button>
       <button class="chip toggle" id="t-grid" aria-pressed="false">Grid</button>
     </div>
@@ -101,6 +109,7 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="legend" id="legend" aria-label="Joint marker colours" hidden></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

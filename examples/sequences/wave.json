@@ -1,0 +1,14 @@
+{
+  "name": "Wave hello",
+  "description": "Raises the arm and waves the wrist three times.",
+  "steps": [
+    { "tool": "move_to_named_position", "args": { "name": "upright" } },
+    { "tool": "move_joint", "args": { "joint": "elbow", "angle": -60 } },
+    { "repeat": 3, "steps": [
+      { "tool": "move_joint", "args": { "joint": "wrist1", "angle": -60, "v": 2.5, "a": 8 } },
+      { "tool": "move_joint", "args": { "joint": "wrist1", "angle": -120, "v": 2.5, "a": 8 } }
+    ] },
+    { "tool": "move_to_named_position", "args": { "name": "home" } },
+    { "wait": "idle", "expect": { "safety_status": "NORMAL" } }
+  ]
+}
