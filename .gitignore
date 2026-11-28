@@ -6,3 +6,6 @@ mim/deploy/
 .mimoe/
 *.log
 .DS_Store
+
+# tracker output images
+*-tracked.png

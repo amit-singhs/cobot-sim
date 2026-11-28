@@ -128,7 +128,8 @@ export class RobotModel {
       parent.add(ring);
       const g = capGeo(r - 0.0065, 0.008, 0.003);
       along(g, capSide < 0 ? '-z' : 'z');
-      const cap = mesh(g, accent);
+      // each cap gets its own material so it can become a per-joint tracking marker
+      const cap = mesh(g, accent.clone());
       cap.position.set(at[0], at[1], zFace + capSide * 0.0018);
       parent.add(cap);
       this.caps.push(cap);
@@ -274,8 +275,65 @@ export class RobotModel {
   }
 
   setAppearance({ accent, body }) {
-    if (accent) this.m.accent.color.set(accent);
+    if (accent) {
+      this.accent = accent;
+      this.m.accent.color.set(accent);
+      this.caps.forEach((c) => c.material.color.set(accent));
+    }
     if (body) this.m.body.color.set(body);
+  }
+
+  /** Flat, unlit colour patches used as camera-tracking markers (hidden in the studio look). */
+  buildMarkers() {
+    const d = ROBOT_MODEL.dh.d;
+    const L1 = -ROBOT_MODEL.dh.a[1];
+    const flat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const disc = (r) => { const g = new THREE.CircleGeometry(r, 48); return g; };
+    const band = (r, h) => { const g = new THREE.CylinderGeometry(r, r, h, 48, 1, true); g.rotateX(Math.PI / 2); return g; };
+    const add = (frame, geo, pos) => {
+      const m = new THREE.Mesh(geo, flat());
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.visible = false;
+      this.frames[frame].add(m);
+      return m;
+    };
+    this.markerMeshes = [
+      // shoulder axis: disc on the outer face of the upper-arm hub (front side)
+      [add(2, disc(0.042), [L1, 0, 0.1995 + 0.0006])],
+      // elbow axis: disc on the elbow cap (front side)
+      [add(2, disc(0.04), [0, 0, 0.2105])],
+      // wrist 1 axis passes through the wrist-2 housing centre: band around that housing
+      [add(4, band(0.0462, 0.03), [0, 0, 0])],
+      // wrist 2 axis passes through the wrist-3 housing centre: band around it
+      [add(5, band(0.0462, 0.03), [0, 0, 0])],
+      // tool: band around the gripper coupling
+      [add(6, band(0.0402, 0.016), [0, 0, 0.014])],
+    ];
+    // make the front disc double-sided so it shows whichever way the frame faces
+    this.markerMeshes.flat().forEach((m) => { m.material.side = THREE.DoubleSide; });
+  }
+
+  /**
+   * Camera-tracking finish: matte, evenly coloured surfaces (no glossy highlights that
+   * break colour thresholds) and, optionally, a distinct colour per joint cap.
+   * Marker order: shoulder, elbow, wrist 1, wrist 2, tool.
+   */
+  setTracking(on, markerColors) {
+    if (!this.markerMeshes) this.buildMarkers();
+    const show = !!(on && markerColors);
+    this.markerMeshes.forEach((ms, i) => ms.forEach((m) => {
+      m.visible = show;
+      if (show) m.material.color.set(markerColors[i]);
+    }));
+    this.caps.forEach((c) => {
+      const mat = c.material;
+      mat.roughness = on ? 0.65 : 0.22;
+      mat.clearcoat = on ? 0 : 1;
+    });
+    const { body, housing } = this.m;
+    body.clearcoat = on ? 0.05 : 0.55;
+    body.sheen = on ? 0 : 0.15;
+    housing.clearcoat = on ? 0 : 0.35;
   }
 
   setStatusLight(kind) {

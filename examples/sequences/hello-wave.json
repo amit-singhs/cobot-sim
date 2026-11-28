@@ -1,0 +1,116 @@
+{
+  "name": "Wave hello",
+  "description": "Raises the arm like a hand at about chest height, waves side to side three times while opening and closing the gripper, then goes back home. Best watched from the Hero or Front view.",
+  "steps": [
+    {
+      "tool": "reset_simulation"
+    },
+    {
+      "log": "Raise the hand"
+    },
+    {
+      "tool": "movej",
+      "args": {
+        "q": [
+          0,
+          -15,
+          -35,
+          -60,
+          90,
+          0
+        ],
+        "units": "deg",
+        "v": 1.2,
+        "a": 2.0
+      }
+    },
+    {
+      "tool": "gripper_open",
+      "args": {
+        "speed_pct": 100
+      }
+    },
+    {
+      "log": "Wave!"
+    },
+    {
+      "repeat": 3,
+      "steps": [
+        {
+          "tool": "movej",
+          "args": {
+            "q": [
+              0,
+              -15,
+              -30,
+              -95,
+              90,
+              0
+            ],
+            "units": "deg",
+            "v": 2.0,
+            "a": 6.0
+          }
+        },
+        {
+          "tool": "gripper_move",
+          "args": {
+            "width_mm": 30,
+            "speed_pct": 100
+          }
+        },
+        {
+          "tool": "movej",
+          "args": {
+            "q": [
+              0,
+              -15,
+              -40,
+              -25,
+              90,
+              0
+            ],
+            "units": "deg",
+            "v": 2.0,
+            "a": 6.0
+          }
+        },
+        {
+          "tool": "gripper_open",
+          "args": {
+            "speed_pct": 100
+          }
+        }
+      ]
+    },
+    {
+      "log": "Back home"
+    },
+    {
+      "tool": "movej",
+      "args": {
+        "q": [
+          0,
+          -15,
+          -35,
+          -60,
+          90,
+          0
+        ],
+        "units": "deg"
+      }
+    },
+    {
+      "tool": "move_to_named_position",
+      "args": {
+        "name": "home"
+      }
+    },
+    {
+      "wait": "idle",
+      "expect": {
+        "safety_status": "NORMAL"
+      }
+    }
+  ]
+}

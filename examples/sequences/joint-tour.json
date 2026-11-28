@@ -1,0 +1,20 @@
+{
+  "name": "Joint tour",
+  "description": "Moves one joint at a time by +/-30 degrees and back. Handy to test every axis, and to calibrate a camera tracker.",
+  "steps": [
+    { "tool": "move_to_named_position", "args": { "name": "home" } },
+    { "tool": "move_joint", "args": { "joint": "base", "angle": 30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "base", "angle": -30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "shoulder", "angle": 30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "shoulder", "angle": -30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "elbow", "angle": -30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "elbow", "angle": 30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "wrist1", "angle": 30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "wrist1", "angle": -30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "wrist2", "angle": 30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "wrist2", "angle": -30, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "wrist3", "angle": 90, "relative": true } },
+    { "tool": "move_joint", "args": { "joint": "wrist3", "angle": -90, "relative": true } },
+    { "wait": "idle", "expect": { "safety_status": "NORMAL", "joints_deg": [0, -90, 90, -90, -90, 0] } }
+  ]
+}

@@ -213,6 +213,14 @@ Flow control (`if`, `while`, threads) isn't supported; send straight-line progra
   - anisotropic brushed aluminium on the gripper;
   - rubber finger pads with ridges.
 - **Lighting**: image-based lighting from a studio environment, a warm key light with 4K soft shadows, cool rim and fill lights, ACES filmic tone mapping and multisampled anti-aliasing.
+- **Backdrop**: a single uniform colour, with no props behind the arm.
+- **Camera tracking mode** (`?scene=tracking`):
+  - the backdrop and table are one flat chroma colour, drawn unlit so the colour is exactly uniform;
+  - shadows, fog and glossy highlights are off;
+  - five flat marker patches show the joint axes (shoulder and elbow as discs on the front faces, wrist 1, wrist 2 and the tool as bands) so a single front camera sees all of them;
+  - the *Tracking cam* preset looks straight at the arm's plane.
+  
+  `examples/track_arm.py` turns the markers into joint angles.
 - **Geometry**: lathed profiles with filleted edges so highlights roll off the way they do on cast parts.
 - **Sync**: the viewer polls `/state` every 120 ms, estimates the clock offset to the server from the round trip, and renders `sampleAt(state, serverNow)` every frame.
 - **Planned path**: the dashed line is the TCP path of the queued moves, computed from the same segments.
@@ -802,7 +810,7 @@ Example result:
 
 ```json
 {
-  "id": "cube-4-610",
+  "id": "cube-4-625",
   "shape": "cube",
   "size": [0.04, 0.04, 0.04],
   "color": "#d7263d",

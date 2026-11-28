@@ -90,6 +90,42 @@ npm run demo
 
 A small "agent" calls the MCP tools to find the cubes, pick up `cube-1` and stack it on `cube-2`, printing every tool call.
 
+### b2) Scripted sequences (coordinated moves + checks)
+
+Write the tool calls in a JSON file and run them in order:
+
+```bash
+npm run sequence -- examples/sequences/hello-wave.json      # wave hello to the viewer
+npm run sequence -- examples/sequences/wave.json
+npm run sequence -- examples/sequences/draw-square.json
+npm run sequence -- examples/sequences/pick-and-place.json
+npm run sequence -- examples/sequences/joint-tour.json
+npm run sequence -- examples/sequences/safety-check.json
+```
+
+A sequence file is a list of steps:
+
+```json
+{
+  "name": "Lift and wave",
+  "steps": [
+    { "tool": "move_to_position", "args": { "x": -0.4, "y": 0, "z": 0.3, "orientation": "down", "motion": "joint" } },
+    { "repeat": 3, "steps": [
+      { "tool": "move_joint", "args": { "joint": "wrist1", "angle": 20, "relative": true } },
+      { "tool": "move_joint", "args": { "joint": "wrist1", "angle": -20, "relative": true } }
+    ] },
+    { "tool": "gripper_close", "expect": { "object_detected": false } },
+    { "wait": "idle", "expect": { "safety_status": "NORMAL" } }
+  ]
+}
+```
+
+- `expect` checks fields of the result, and the runner prints ✓ or ✗ for each step. `expect_error: true` passes only if the tool fails, which is handy for testing safety limits.
+- `"$scene.cube-1.x"`, `"$scene.cube-1.z+0.15"` and similar refer to live object positions.
+- Add `--loop` to repeat the sequence forever, or `--url` to target mimOE.
+
+Prefer Python? `examples/python_client.py` is a 40-line client (standard library only) that traces a circle.
+
 ### c) Plain HTTP with curl
 
 The MCP endpoint is ordinary JSON-RPC 2.0 over HTTP POST:
@@ -110,7 +146,13 @@ There are more ready-made requests in `examples/curl-examples.sh`. `examples/req
 npx @modelcontextprotocol/inspector
 ```
 
-In the page that opens, choose **Transport: Streamable HTTP** and **URL: `http://localhost:8090/api/cobot-sim/v1/mcp`**, then click **Connect**. Open **Tools** → **List Tools**, pick one, fill in the form and click **Run Tool**.
+1. A browser page opens (if not, open the `http://localhost:6274/...` link the command prints).
+2. Set **Transport Type** to **Streamable HTTP** and **URL** to `http://localhost:8090/api/cobot-sim/v1/mcp`, then click **Connect**.
+3. Open the **Tools** tab and click **List Tools**.
+4. Click a tool, for example `move_joint`. Fill in the form (`joint` = `base`, `angle` = `45`) and click **Run Tool**.
+5. The result appears below the form, and the arm moves in the viewer at the same time. **History** keeps every call you made.
+
+Keep the viewer open next to the Inspector so you can see each call act on the arm.
 
 ### e) An LLM client (Claude Desktop, Claude Code, Cursor, …)
 
@@ -193,6 +235,40 @@ Each port keeps its own saved state.
 
 ---
 
+## 3b. Camera tracking scene (for the "mimic" demo)
+
+When a webcam has to follow the arm (for example, robot B copies what robot A does), switch the viewer to the tracking look:
+
+```
+http://localhost:8090/?scene=tracking&view=tracking&ui=0
+```
+
+You can also click **Camera tracking**, then **Tracking cam**, then **Hide panels**. Press `H` to bring the panels back.
+
+- **Backdrop**: the background and table become one flat colour. Chroma green is the default; blue, gray, black and white are also available. There are no shadows, fog or props, and the lighting is even.
+- **Joint markers**: five flat colour patches that all face the camera:
+  - red: shoulder
+  - yellow: elbow
+  - blue: wrist 1
+  - magenta: wrist 2
+  - orange: tool
+- **Tracking cam**: looks straight at the arm's plane (with the base at 0°), which makes the angles easy to measure.
+
+![Camera tracking scene](docs/screenshot-tracking.png)
+
+`examples/track_arm.py` (Python + OpenCV) finds the markers in webcam frames, estimates the shoulder, elbow and wrist-1 angles, and can drive a second robot to copy them:
+
+```bash
+pip install opencv-python numpy
+python3 examples/track_arm.py --image screenshot.png          # test on a screenshot
+python3 examples/track_arm.py                                  # live webcam
+python3 examples/track_arm.py --follow http://<robot-B>:8090/api/cobot-sim/v1/mcp   # robot B mimics robot A
+```
+
+Tested on rendered frames, the estimates come within about 0.5° (shoulder), 2° (elbow) and 4.5° (wrist 1). Base rotation and wrists 2 and 3 can't be seen from a single front camera.
+
+---
+
 ## 4. Run it on mimOE (the mimik way)
 
 On mimOE the simulator runs as a **mim** and its MCP endpoint lives at `http://<device>:8083/api/cobot-sim/v1/mcp`. That's where other mimik agents (for example, an agent mim built with `@mimik/agent-kit`) connect, on the same device or across the mimik mesh.
@@ -260,12 +336,14 @@ cobot-sim/
 │   └── scripts/       deploy.sh (MCM API: upload image, start mim)
 ├── viewer/            Three.js 3D viewer and control panel (Vite)
 ├── dev-server/        Local runtime: mimOE context emulation, URScript and dashboard ports, stdio bridge
-├── tools/             MCP command line, demo, Duktape check, command reference generator
-├── examples/          agent-kit agent, Claude Desktop config, curl and .http requests
+├── tools/             MCP command line, demo, sequence runner, Duktape check, doc generator
+├── examples/          sequences/, camera tracker (OpenCV), Python client, agent-kit agent,
+│                      Claude Desktop config, curl and .http requests
 └── docs/HOW-IT-WORKS.md   Architecture, robot model and every command explained
 ```
 
 How the pieces fit together, and what every command does: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
+The mimik ecosystem in plain words, with a demo script: **[docs/MIMIK-EXPLAINED.md](docs/MIMIK-EXPLAINED.md)**.
 
 ---
 
