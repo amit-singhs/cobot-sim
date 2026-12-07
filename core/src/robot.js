@@ -59,7 +59,7 @@ export function defaultObjects() {
   return [
     { id: 'cube-1', shape: 'cube', size: [0.05, 0.05, 0.05], color: '#0e9aa7', p: [-0.45, 0.18, 0.025], q: [0, 0, 0, 1] },
     { id: 'cube-2', shape: 'cube', size: [0.04, 0.04, 0.04], color: '#ff6a13', p: [-0.30, 0.30, 0.02], q: [0, 0, 0.2588, 0.9659] },
-    { id: 'cylinder-1', shape: 'cylinder', size: [0.045, 0.045, 0.07], color: '#e9e9e4', p: [-0.55, -0.05, 0.035], q: [0, 0, 0, 1] },
+    { id: 'cylinder-1', shape: 'cylinder', size: [0.045, 0.045, 0.07], color: '#8e9399', p: [-0.55, -0.05, 0.035], q: [0, 0, 0, 1] },
   ];
 }
 
@@ -771,6 +771,27 @@ export function describeStatus(state, t) {
   };
 }
 
+/** Plain colour name for a hex colour ("gray", "orange", "teal", …) so people and LLMs can refer to objects. */
+export function colorNameOf(hex) {
+  var h = String(hex || '').replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+  var r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  var s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (s < 0.15 || d < 0.08) return l > 0.88 ? 'white' : (l < 0.15 ? 'black' : 'gray');
+  var hue = max === r ? ((g - b) / d) % 6 : (max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  hue *= 60; if (hue < 0) hue += 360;
+  if (l < 0.3 && hue > 15 && hue < 50) return 'brown';
+  if (hue < 12 || hue >= 340) return 'red';
+  if (hue < 40) return 'orange';
+  if (hue < 68) return 'yellow';
+  if (hue < 160) return 'green';
+  if (hue < 200) return 'teal';
+  if (hue < 255) return 'blue';
+  if (hue < 290) return 'purple';
+  return 'pink';
+}
+
 export function describeScene(state, t) {
   var s = sampleAt(state, t);
   return {
@@ -783,6 +804,7 @@ export function describeScene(state, t) {
         id: ob.id, shape: ob.shape,
         size_m: roundArr(ob.size, 4),
         color: ob.color,
+        color_name: colorNameOf(ob.color),
         position: roundArr(ob.p, 4),
         yaw_deg: round(rpy[2] / DEG, 1),
         top_z: round(ob.p[2] + h[2], 4),
