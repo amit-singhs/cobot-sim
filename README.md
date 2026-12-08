@@ -315,6 +315,27 @@ On mimOE the simulator runs as a **mim** and its MCP endpoint lives at `http://<
    npm run demo -- --url http://localhost:8083/api/cobot-sim/v1/mcp
    ```
 
+6. **Deploy task-skills and connect the gesture detector** (the demo):
+
+   ```bash
+   cd task-skills
+   npm run mim:build
+   npm run mim:deploy          # finds the simulator at localhost:8083/api/cobot-sim/v1/mcp by itself
+   ```
+
+   When the gesture detector sees a pinch (or hears "grip"), it calls task-skills. Use the Mac's IP if it runs on another machine:
+
+   - plain HTTP: `POST http://<mac-ip>:8083/api/task-skills/v1/gesture/pick-place`. You get `200` when the move is done (about 9 s), or `409` if the arm is still busy, in which case ignore that pinch;
+   - or MCP: endpoint `http://<mac-ip>:8083/api/task-skills/v1/mcp`, tool `gesture_pick_place`, no arguments.
+
+   Quick check (the cube should move in the 3D view):
+
+   ```bash
+   curl -X POST http://localhost:8083/api/task-skills/v1/gesture/pick-place
+   ```
+
+   If it works on the Mac but not from another machine, check that mimOE accepts network connections and that the firewall allows port 8083.
+
 Before deploying, you can check that the bundle runs in Duktape, the JavaScript engine mimOE uses for mims:
 
 ```bash
