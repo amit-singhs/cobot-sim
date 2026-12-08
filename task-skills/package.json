@@ -1,0 +1,33 @@
+{
+  "name": "task-skills",
+  "version": "1.0.0",
+  "description": "Robot-agnostic, high-level manipulation skills (pick, place, stack, swap, ...) exposed as an MCP server for small local LLMs — a mimik mim built with @mimik/mcp-kit.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node dev/server.js",
+    "task": "node tools/cli.js task",
+    "tool": "node tools/cli.js tool",
+    "test": "node --test test/unit.test.mjs test/sim.integration.test.mjs",
+    "build": "webpack --config webpack.config.cjs",
+    "package": "node ./node_modules/@mimik/edge-ms-packager/index.js",
+    "mim:build": "npm run build && npm run package",
+    "mim:deploy": "bash ./scripts/deploy.sh"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@mimik/mcp-kit": "1.1.1",
+    "core-js": "3.36.1"
+  },
+  "devDependencies": {
+    "@babel/core": "7.28.3",
+    "@babel/preset-env": "7.28.3",
+    "@mimik/edge-ms-packager": "1.2.0",
+    "babel-loader": "9.1.0",
+    "terser-webpack-plugin": "5.3.14",
+    "webpack": "5.101.3",
+    "webpack-cli": "6.0.1"
+  }
+}

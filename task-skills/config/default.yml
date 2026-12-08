@@ -1,0 +1,4 @@
+package:
+  imageName: task-skills
+  imageIndexFilePath: ./build/index.js
+  outputFolder: ./deploy

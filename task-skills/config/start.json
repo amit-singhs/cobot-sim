@@ -1,0 +1,13 @@
+{
+  "name": "task-skills",
+  "image": "task-skills-v1",
+  "env": {
+    "MCM.BASE_API_PATH": "/task-skills/v1",
+    "MCM.API_ALIAS": "true",
+    "MCM.MAX_EXECUTION_TIME_SEC": "300",
+    "ROBOT_MCP_URL": "http://localhost:8083/api/cobot-sim/v1/mcp",
+    "ROBOT_ADAPTER": "cobot-sim",
+    "WORKCELL": "cobot-sim",
+    "TOOLSET": "standard"
+  }
+}

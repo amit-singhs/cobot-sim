@@ -810,7 +810,7 @@ Example result:
 
 ```json
 {
-  "id": "cube-4-625",
+  "id": "cube-4-462",
   "shape": "cube",
   "size": [0.04, 0.04, 0.04],
   "color": "#d7263d",
