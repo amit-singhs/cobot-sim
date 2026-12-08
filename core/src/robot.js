@@ -55,11 +55,10 @@ export function nowSec() { return Date.now() / 1000; }
 
 /* ======================================================== initial state */
 
+/** The demo scene: one green cube on the work mat. */
 export function defaultObjects() {
   return [
-    { id: 'cube-1', shape: 'cube', size: [0.05, 0.05, 0.05], color: '#0e9aa7', p: [-0.45, 0.18, 0.025], q: [0, 0, 0, 1] },
-    { id: 'cube-2', shape: 'cube', size: [0.04, 0.04, 0.04], color: '#ff6a13', p: [-0.30, 0.30, 0.02], q: [0, 0, 0.2588, 0.9659] },
-    { id: 'cylinder-1', shape: 'cylinder', size: [0.045, 0.045, 0.07], color: '#8e9399', p: [-0.55, -0.05, 0.035], q: [0, 0, 0, 1] },
+    { id: 'cube-1', shape: 'cube', size: [0.05, 0.05, 0.05], color: '#22a45a', p: [-0.45, 0.18, 0.025], q: [0, 0, 0, 1] },
   ];
 }
 
@@ -75,7 +74,7 @@ export function createInitialState(opts) {
   var o = opts || {};
   var t = o.time !== undefined ? o.time : nowSec();
   return {
-    schema: 2,
+    schema: 3,
     rev: 1,
     appearance: {
       name: o.name || 'Cobot-1',

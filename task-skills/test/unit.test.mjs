@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normObject, resolveObject, resolveMany, resolveDestination, findFreeSpot } from '../src/world.js';
+import { normObject, resolveObject, resolveMany, resolveDestination, findFreeSpot, nearbySpots, inWorkspace } from '../src/world.js';
 import { colorName } from '../src/colors.js';
 import { planGrasp, placeTcpZ } from '../src/planner.js';
 import { parseRequest } from '../src/intents.js';
@@ -87,4 +87,38 @@ test('plain-English requests', () => {
   assert.equal(p('what do you see?').skill, 'look');
   assert.equal(p('put it back where it was').args.destination, 'back where it was');
   assert.throws(() => p('make me a coffee'), /could not map/);
+});
+
+test('gesture pick-place: nearby spots stay in the demo zone and move visibly', () => {
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const z = cfg.demo;
+  let cube = normObject({ id: 'cube-1', shape: 'cube', size_m: [0.05, 0.05, 0.05], color: '#22a45a', position: [-0.45, 0.18, 0.025] });
+  const recent = [];
+  for (let i = 0; i < 40; i++) {
+    const c = nearbySpots(cube, [cube], cfg, { rand, recent: recent.concat([[cube.x, cube.y]]) });
+    assert.ok(c.length > 0, 'always finds a spot');
+    const s = c[0];
+    const hop = Math.hypot(s.x - cube.x, s.y - cube.y);
+    assert.ok(hop >= z.hop_m[0] - 1e-3 && hop <= z.hop_m[1] + 1e-3, 'hop ' + hop);
+    assert.ok(Math.hypot(s.x - z.center[0], s.y - z.center[1]) <= z.radius + 1e-3, 'inside the zone');
+    assert.ok(inWorkspace(s.x, s.y, cfg));
+    assert.ok(recent.every((r) => Math.hypot(s.x - r[0], s.y - r[1]) >= 0.05), 'not back where it just was');
+    recent.unshift([cube.x, cube.y]); recent.length = Math.min(recent.length, 3);
+    cube = normObject({ id: 'cube-1', shape: 'cube', size_m: [0.05, 0.05, 0.05], position: [s.x, s.y, 0.025] });
+  }
+});
+
+test('gesture pick-place: a cube moved far away is brought back into the zone', () => {
+  const far = normObject({ id: 'cube-1', shape: 'cube', size_m: [0.05, 0.05, 0.05], position: [-0.70, 0.40, 0.025] });
+  const s = nearbySpots(far, [far], cfg)[0];
+  assert.ok(Math.hypot(s.x - cfg.demo.center[0], s.y - cfg.demo.center[1]) <= cfg.demo.radius);
+});
+
+test('gesture pick-place: avoids other objects', () => {
+  const cube = normObject({ id: 'cube-1', shape: 'cube', size_m: [0.05, 0.05, 0.05], position: [-0.45, 0.10, 0.025] });
+  const other = normObject({ id: 'x', shape: 'cube', size_m: [0.05, 0.05, 0.05], position: [-0.45, 0.0, 0.025] });
+  for (const s of nearbySpots(cube, [cube, other], cfg)) assert.ok(Math.hypot(s.x - other.x, s.y - other.y) > 0.09);
+  assert.equal(parseRequest('pinch').skill, 'gesture_pick_place');
+  assert.equal(parseRequest('pick and place').skill, 'gesture_pick_place');
 });

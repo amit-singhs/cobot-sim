@@ -8,7 +8,7 @@
  */
 import {
   normObject, label, describeObject, resolveObject, resolveMany, resolveDestination, objectsOnTop, supportAt,
-  findFreeSpot, inWorkspace, mapDir, directionWord, isFree,
+  findFreeSpot, inWorkspace, mapDir, directionWord, isFree, nearbySpots,
 } from './world.js';
 import { planGrasp, placeTcpZ, travelZ } from './planner.js';
 import { Run, Busy, Cancelled } from './executor.js';
@@ -337,6 +337,54 @@ export class Skills {
       const notes = await this.doPick(run, ob);
       const s = await this.doPlace(run, dest);
       return `Done: ${s}${notes.length ? ' (' + notes.join(', ') + ')' : ''}.`;
+    });
+  }
+
+  /**
+   * Gesture demo: pick the object from wherever it is now and put it down
+   * somewhere new close by. Safe to call again and again:
+   *   - always re-reads the object's current position first;
+   *   - a call that arrives while a move is running is refused with "Busy"
+   *     (nothing is queued, so repeated pinches never pile up);
+   *   - if a previous run was interrupted with the object still in the gripper,
+   *     it just places it;
+   *   - the new spot stays inside the demo zone and avoids recent spots.
+   */
+  async gesturePickPlace(objectText) {
+    const w0 = await this.world();
+    if (!w0.objects.length) throw new Error('There is nothing on the table to pick.');
+    let ob;
+    if (objectText && String(objectText).trim()) ob = resolveObject(objectText, w0.objects, { lastId: w0.mem.lastId });
+    else if (w0.held) ob = w0.held;
+    else if (w0.objects.length === 1) ob = w0.objects[0];
+    else ob = resolveObject(this.cfg.demo_object || 'green cube', w0.objects, { lastId: w0.mem.lastId });
+
+    return this.perform('gesture_pick_place', label(ob), async (run) => {
+      const w = await this.world();
+      const cur = w.objects.find((o) => o.id === ob.id) || ob;
+      const recent = (w.mem.recent && w.mem.recent[cur.id]) || [];
+      // choose a reachable spot (the object's current place counts as "recent")
+      const cands = nearbySpots(cur, w.objects, this.cfg, { recent: recent.concat([[cur.x, cur.y]]) });
+      let spot = null;
+      const tz = this.cfg.heights.travel;
+      for (let i = 0; i < cands.length && i < 8 && !spot; i++) {
+        const c = cands[i];
+        const a = await this.adapter.checkReach({ x: c.x, y: c.y, z: tz, yaw: w.state.tcp.yaw });
+        const b = a.ok && await this.adapter.checkReach({ x: c.x, y: c.y, z: cur.half[2] + 0.01, yaw: w.state.tcp.yaw });
+        if (a.ok && b && b.ok) spot = c;
+      }
+      if (!spot) throw new Error(`I couldn't find a free, reachable spot near the ${label(cur)}.`);
+
+      const notes = cur.held ? [] : await this.doPick(run, cur);
+      const from = [round(cur.x, 3), round(cur.y, 3)];
+      const s = await this.doPlace(run, { kind: 'point', x: spot.x, y: spot.y, label: `at a new spot ${cm(dist2(from, [spot.x, spot.y]))} cm away` });
+
+      const mem = await this.memory();
+      mem.recent = mem.recent || {};
+      mem.recent[cur.id] = [from].concat(mem.recent[cur.id] || []).slice(0, 3);
+      await this.saveMemory(mem);
+      return `Done: ${s}${notes.length ? ' (' + notes.join(', ') + ')' : ''}. ` +
+        `Moved from x ${cm(from[0])}, y ${cm(from[1])} cm to x ${cm(spot.x)}, y ${cm(spot.y)} cm.`;
     });
   }
 

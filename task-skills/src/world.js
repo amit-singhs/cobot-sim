@@ -285,4 +285,58 @@ export function findFreeSpot(x, y, r, objects, excludeIds, cfg, opts = {}) {
   return null;
 }
 
+/**
+ * A new spot for `ob` a short hop from where it is now, for the repeatable
+ * gesture pick-and-place demo. The spot:
+ *   - is hop_m[0]..hop_m[1] away from the object (so the move is visible),
+ *   - stays inside the demo zone (so repeated calls never wander off the mat),
+ *   - is inside the workspace and clear of other objects,
+ *   - avoids the places it was recently put (so it does not ping-pong).
+ * If the object is outside the zone (moved by hand), the spot is inside the
+ * zone, nearest to the object. Returns candidates best-first (caller checks
+ * reach); `rand` lets tests make it repeatable.
+ */
+export function nearbySpots(ob, objects, cfg, opts = {}) {
+  const demo = cfg.demo || {};
+  const center = demo.center || (cfg.locations && cfg.locations.center) || [ob.x, ob.y];
+  const R = demo.radius || 0.15;
+  const hop = demo.hop_m || [0.08, 0.14];
+  const recent = opts.recent || [];
+  const rand = opts.rand || Math.random;
+  const others = objects.filter((o) => o.id !== ob.id);
+  const ok = (x, y) => inWorkspace(x, y, cfg) && isFree(x, y, ob.radius, others, []) &&
+    dist2([x, y], center) <= R + 1e-9;
+  const out = [];
+  const fromCenter = dist2([ob.x, ob.y], center);
+
+  if (fromCenter > R) {
+    // outside the zone: bring it back in, landing on the side facing the object
+    for (let f = 0.6; f >= 0; f -= 0.2) {
+      for (let k = 0; k < 16; k++) {
+        const a = Math.atan2(ob.y - center[1], ob.x - center[0]) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
+        const x = center[0] + f * R * Math.cos(a), y = center[1] + f * R * Math.sin(a);
+        if (ok(x, y)) out.push({ x: round(x, 4), y: round(y, 4), score: dist2([x, y], [ob.x, ob.y]) });
+      }
+    }
+    out.sort((a, b) => a.score - b.score);
+    return out;
+  }
+
+  const steps = 4, n = 24, phase = rand() * Math.PI * 2;
+  for (let i = 0; i < steps; i++) {
+    const d = hop[0] + (hop[1] - hop[0]) * (i / (steps - 1));
+    for (let k = 0; k < n; k++) {
+      const a = phase + (k / n) * Math.PI * 2;
+      const x = ob.x + d * Math.cos(a), y = ob.y + d * Math.sin(a);
+      if (!ok(x, y)) continue;
+      // keep away from where it has just been; mild random preference otherwise
+      const near = recent.reduce((m, r) => Math.min(m, dist2([x, y], r)), 1);
+      if (near < 0.05) continue;
+      out.push({ x: round(x, 4), y: round(y, 4), score: rand() - Math.min(near, 0.15) });
+    }
+  }
+  out.sort((a, b) => a.score - b.score);
+  return out;
+}
+
 export { round, cm };

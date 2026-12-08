@@ -18,6 +18,14 @@ export const TOOLS = {
     required: ['request'],
     call: (k, a) => k.doTask(a.request),
   },
+  gesture_pick_place: {
+    description: 'Gesture trigger (pinch or "grip"): pick the object up from wherever it is now and put it down at a new spot close by. ' +
+      'Safe to call repeatedly: each call re-reads the object position, picks a fresh nearby spot and stays inside the demo area. ' +
+      'If a move is already running the call returns "Busy" at once and does nothing.',
+    schema: { object: S('string', 'Optional. Which object to move; defaults to the only object on the table (the green cube).') },
+    required: [],
+    call: (k, a) => k.skills.gesturePickPlace(a.object),
+  },
   look: {
     description: 'See what is on the table: every object with its name, colour, size and position, and what the gripper holds. Call this before acting if you are not sure what is there.',
     schema: {}, required: [],
@@ -132,7 +140,7 @@ export const TOOLS = {
 };
 
 export const TOOLSETS = {
-  minimal: ['do_task', 'look', 'status', 'stop', 'recover'],
+  minimal: ['gesture_pick_place', 'do_task', 'look', 'status', 'stop', 'recover'],
   standard: Object.keys(TOOLS).filter((n) => !TOOLS[n].setup),
   full: Object.keys(TOOLS),
 };

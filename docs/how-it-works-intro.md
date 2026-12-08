@@ -141,6 +141,7 @@ The **speed slider** (`set_speed_slider`) scales speed by *f* and acceleration b
 - Opening while holding something releases it. The object falls under gravity onto whatever is directly below (the table or another object's top), comes to rest upright, and keeps its yaw. This is how stacking works.
 - The finger linkage is animated like a 2F-85: the pads stay parallel and the fingertips move on an arc.
 - The gripper has to be **activated** after `power off`/`power on`, as with a real Robotiq (`gripper_activate` or `rq_activate()`).
+- The default scene is the demo scene: one green 5 cm cube (`cube-1`) on the mat. Add more with `spawn_object`; `reset_simulation` brings back the single green cube.
 - Objects are cubes or cylinders (`spawn_object`). `get_scene` lists them with position, yaw, top height and a suggested grasp.
 
 ## 6. Safety: collisions and protective stop
@@ -229,9 +230,10 @@ Flow control (`if`, `while`, threads) isn't supported; send straight-line progra
 
 ## 10. Typical agent workflows
 
-**Pick and place** (what `npm run demo` does):
+**Pick and place** (what `npm run demo` does; the demo scene has only the green cube, so it adds `cube-2` first):
 
 ```
+spawn_object id=cube-2 size=0.04 x=-0.30 y=0.30 yaw_deg=30
 get_scene                                   → cube-1 at [-0.45, 0.18, 0.025], cube-2 top_z 0.04
 gripper_open
 move_to_position x=-0.45 y=0.18 z=0.175 orientation=down motion=joint     (approach above)

@@ -34,16 +34,43 @@ npm start                                     # MCP at http://localhost:8095/api
 
 Everything runs offline, with no internet needed.
 
-### Try it
+### The demo: gesture → pick and place
+
+The simulator's default scene is one green cube. When the gesture component sees a **pinch** (or hears **"grip"**), it calls one tool:
+
+```bash
+npm run tool -- gesture_pick_place            # MCP tool, no arguments needed
+curl -X POST http://localhost:8095/api/task-skills/v1/gesture/pick-place   # same thing, plain HTTP
+```
+
+Each call picks the cube from **wherever it is now** and puts it down at a new spot 8–14 cm away. It can be called again and again:
+
+- it always re-reads where the cube is, even if someone moved it by hand;
+- it stays inside a small demo area on the mat (`demo` in `src/config.js`), so it never wanders off;
+- it avoids the last few spots, so it doesn't just bounce back and forth;
+- if a move is still running, the next call returns **Busy** at once (HTTP 409) and nothing is queued.
+
+One call takes about 9 seconds.
+
+### More tasks (for the local-LLM part of the demo)
+
+These need more objects on the table, so add some first:
+
+```bash
+cd .. && npm run mcp -- call spawn_object id=cube-2 size=0.04 color="#ff6a13" x=-0.30 y=0.30 yaw_deg=30
+npm run mcp -- call spawn_object id=cylinder-1 shape=cylinder size=0.045 height=0.07 color="#8e9399" x=-0.55 y=-0.05
+```
+
+Then:
 
 ```bash
 npm run task -- "pick the gray cylinder and place it on the orange cube"
-npm run task -- "stack the orange and teal cubes"
-npm run task -- "swap the teal cube and the cylinder"
+npm run task -- "stack the orange and green cubes"
+npm run task -- "swap the green cube and the cylinder"
 npm run task -- "move the cylinder 10 cm to the left"
-npm run task -- "rotate the teal cube by 45 degrees"
+npm run task -- "rotate the green cube by 45 degrees"
 npm run task -- "line up all objects in a row"
-npm run task -- "put the orange cube left of the teal cube"
+npm run task -- "put the orange cube left of the green cube"
 npm run task -- "put it back where it was"
 npm run task -- "move the arm up 5 cm"
 npm run task -- "wave"
@@ -51,7 +78,7 @@ npm run task -- "go home"
 
 npm run tool -- look                      # what is on the table
 npm run tool -- status                    # busy? holding? last result?
-npm run tool -- move_object object="teal cube" destination="front right"
+npm run tool -- move_object object="green cube" destination="front right"
 npm run tool -- list                      # all tools
 ```
 
@@ -91,7 +118,7 @@ The model then sees only `do_task`, `look`, `status`, `stop` and `recover`. It f
 **Destinations** can be:
 - an object: "on the orange cube" (stacks on top of whatever pile is there);
 - a place: left, right, front, back, center, front-left, back-right…;
-- relative to an object: "left of the teal cube", "next to cylinder-1";
+- relative to an object: "left of the green cube", "next to cylinder-1";
 - "where it was";
 - coordinates: "x=-40 y=10" (cm).
 

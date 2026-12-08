@@ -42,10 +42,12 @@ async function waitIdle() {
 async function main() {
   console.log(`cobot-sim demo — MCP endpoint ${url}\n`);
   await tool('reset_simulation');
+  // the demo scene has only the green cube; add a second cube to stack on
+  await tool('spawn_object', { id: 'cube-2', size: 0.04, color: '#ff6a13', x: -0.30, y: 0.30, yaw_deg: 30 });
   const scene = await tool('get_scene');
   const src = scene.objects.find((o) => o.id === 'cube-1');
   const dst = scene.objects.find((o) => o.id === 'cube-2');
-  if (!src || !dst) throw new Error('Expected cube-1 and cube-2 in the default scene.');
+  if (!src || !dst) throw new Error('Expected cube-1 and cube-2 in the scene.');
 
   const [sx, sy, sz] = src.position;
   const [dx, dy] = dst.position;

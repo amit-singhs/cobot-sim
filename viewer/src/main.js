@@ -168,7 +168,12 @@ $('demo').onclick = async () => {
   const onTable = src.position[2] < src.size_m[2] / 2 + 0.005;
   let place;
   if (dst && onTable) place = { x: dst.position[0], y: dst.position[1], z: dst.top_z + src.size_m[2] / 2, yaw: dst.yaw_deg };
-  else place = { x: -0.45, y: 0.18, z: src.size_m[2] / 2, yaw: 0 };
+  else {
+    // single cube: hop between two spots on the mat, whichever is farther from it now
+    const spots = [[-0.45, 0.18], [-0.45, 0.04]];
+    const far = spots.reduce((a, b) => (Math.hypot(b[0] - src.position[0], b[1] - src.position[1]) > Math.hypot(a[0] - src.position[0], a[1] - src.position[1]) ? b : a));
+    place = { x: far[0], y: far[1], z: src.size_m[2] / 2, yaw: 0 };
+  }
   const P = (x, y, z, yaw) => {
     const rv = matToRotvec(downOrientation(yaw * Math.PI / 180));
     return `p[${[x, y, z, ...rv].map((v) => v.toFixed(4)).join(', ')}]`;

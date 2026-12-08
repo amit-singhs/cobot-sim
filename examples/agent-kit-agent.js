@@ -29,7 +29,7 @@ try {
 }
 const { Agent, AGENT_EVENT } = agentKit;
 
-const prompt = process.argv.slice(2).join(' ') || 'Look at the scene, then pick up cube-1 and place it on top of cube-2. Go home when finished.';
+const prompt = process.argv.slice(2).join(' ') || 'Look at the scene, then pick up the green cube (cube-1) and place it at x=-0.45, y=0.04. Go home when finished.';
 const http = createHttpClient();
 globalThis.http = http;
 

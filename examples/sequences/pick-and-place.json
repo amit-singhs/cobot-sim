@@ -1,8 +1,9 @@
 {
-  "name": "Pick cube-1 and stack it on cube-2",
-  "description": "Uses live object positions ($scene.<id>.<field>) and checks the gripper actually grasps the cube.",
+  "name": "Pick the green cube-1 and stack it on cube-2",
+  "description": "Uses live object positions ($scene.<id>.<field>) and checks the gripper actually grasps the cube. The demo scene has only the green cube, so this adds cube-2 first.",
   "steps": [
     { "tool": "reset_simulation" },
+    { "tool": "spawn_object", "args": { "id": "cube-2", "size": 0.04, "color": "#ff6a13", "x": -0.30, "y": 0.30, "yaw_deg": 30 } },
     { "tool": "gripper_open" },
     { "tool": "move_to_position", "args": { "x": "$scene.cube-1.x", "y": "$scene.cube-1.y", "z": "$scene.cube-1.z+0.15", "orientation": "down", "yaw_deg": "$scene.cube-1.yaw", "motion": "joint" } },
     { "tool": "move_to_position", "args": { "x": "$scene.cube-1.x", "y": "$scene.cube-1.y", "z": "$scene.cube-1.z+0.002", "orientation": "down", "yaw_deg": "$scene.cube-1.yaw", "speed": 0.15 } },
