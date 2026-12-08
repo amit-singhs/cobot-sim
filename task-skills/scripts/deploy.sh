@@ -68,7 +68,7 @@ echo "[2/3] starting mim"
 BODY=$(node -e '
   const cfg = require(process.argv[1]);
   const env = Object.assign({}, cfg.env);
-  for (const k of ['ROBOT_MCP_URL', 'ROBOT_ADAPTER', 'WORKCELL', 'WORKCELL_JSON', 'TOOLSET', 'ROBOT_MCP_TOKEN']) {
+  for (const k of ["ROBOT_MCP_URL", "ROBOT_ADAPTER", "WORKCELL", "WORKCELL_JSON", "TOOLSET", "ROBOT_MCP_TOKEN"]) {
     if (process.env[k]) env[k] = process.env[k];
   }
   process.stdout.write(JSON.stringify({ name: cfg.name, image: cfg.image, env }));
