@@ -95,12 +95,24 @@ export async function handle(context, req, res) {
     if (method === 'OPTIONS') return send(res, 204, null);
     if (route === '/mcp' && method === 'POST') return await handleMcp(context, req, res);
     if (route === '/mcp') return send(res, 405, { error: 'Use POST for MCP JSON-RPC requests.' });
+    if (route === '/gesture/pick-place' && method === 'POST') {
+      // plain HTTP shortcut for the gesture component (same as the MCP tool gesture_pick_place)
+      let body = {};
+      try { body = typeof req.body === 'string' ? (req.body ? JSON.parse(req.body) : {}) : (req.body || {}); } catch (e) { body = {}; }
+      try {
+        return send(res, 200, await buildKit(context).skills.gesturePickPlace(body.object));
+      } catch (e) {
+        const busy = /^Busy/.test(e.message);
+        return send(res, busy ? 409 : 422, { ok: false, busy, summary: e.message, steps: e.steps || [] });
+      }
+    }
     if (route === '/status') return send(res, 200, await buildKit(context).skills.status());
     if (route === '/healthcheck') return send(res, 200, { status: 'ok', service: SERVER_INFO.name, version: SERVER_INFO.version, robot: buildKit(context).url });
     if (route === '/') {
       return send(res, 200, {
         service: 'task-skills — high-level, robot-agnostic manipulation skills over MCP (mimik @mimik/mcp-kit)',
         mcp: 'POST ./mcp',
+        gesture: 'POST ./gesture/pick-place  (pick the cube and put it somewhere nearby)',
         toolsets: TOOLSETS,
         robot: buildKit(context).url,
       });

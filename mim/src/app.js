@@ -41,7 +41,14 @@ function loadState(context) {
     if (raw) {
       try {
         var s = JSON.parse(raw);
-        if (s && s.schema === 2) return s;
+        if (s && s.schema === 3) return s;
+        if (s && s.schema === 2) {
+          // older saved scene (three objects): start fresh with the demo scene, keep the look
+          var up = createInitialState({});
+          up.appearance = s.appearance || up.appearance;
+          up.rev = (s.rev || 0) + 1;
+          return up;
+        }
       } catch (e) { /* fall through: re-initialise */ }
     }
     var env = envOf(context);

@@ -50,6 +50,7 @@ export function parseRequest(text) {
     if (m[3] && /^clockwise/.test(m[3])) deg = -Math.abs(deg);
     return { skill: 'rotate_object', args: { object: m[1], degrees: deg } };
   }
+  if (/^(pinch|grip and move|pick and place|move it somewhere( else)?( nearby)?|put it somewhere( else)?( nearby)?)$/.test(t)) return { skill: 'gesture_pick_place', args: {} };
   if (/^(open|release|let go|drop)( (the )?(gripper|it|object|claw|hand|fingers))?$/.test(t)) return { skill: 'gripper', args: { action: 'open' } };
   if (/^(close|grip|squeeze)( (the )?(gripper|claw|hand|fingers))?$/.test(t)) return { skill: 'gripper', args: { action: 'close' } };
 

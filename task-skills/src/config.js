@@ -15,6 +15,8 @@ const BASE = {
   gripper: { stroke_mm: 85, tcp_to_fingertip_m: 0.021, pad_half_length_m: 0.019, force_pct: 40 },
   home_joints_deg: [0, -90, 90, -90, -90, 0],
   timeouts: { motion_s: 60 },
+  // gesture pick-and-place: each call moves the object a short hop, staying inside this circle
+  demo: { center: [-0.46, 0.10], radius: 0.15, hop_m: [0.08, 0.14] },
 };
 
 export const WORKCELLS = {
@@ -50,9 +52,7 @@ export const WORKCELLS = {
       present: [-0.42, -0.26],
     },
     objects: [
-      { id: 'cube-1', shape: 'cube', size_m: [0.05, 0.05, 0.05], color: '#0e9aa7', position: [-0.45, 0.18, 0.025], yaw_deg: 0 },
-      { id: 'cube-2', shape: 'cube', size_m: [0.04, 0.04, 0.04], color: '#ff6a13', position: [-0.30, 0.30, 0.02], yaw_deg: 30 },
-      { id: 'cylinder-1', shape: 'cylinder', size_m: [0.045, 0.045, 0.07], color: '#8e9399', position: [-0.55, -0.05, 0.035], yaw_deg: 0 },
+      { id: 'cube-1', shape: 'cube', size_m: [0.05, 0.05, 0.05], color: '#22a45a', position: [-0.45, 0.18, 0.025], yaw_deg: 0 },
     ],
   }),
 };

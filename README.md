@@ -53,7 +53,7 @@ Stop it with `Ctrl + C`. The robot's state (pose, objects, colour) is saved in `
 - **Rotate** the view with a left-drag, **pan** with a right-drag and **zoom** with the scroll wheel. The buttons at the top right switch between camera presets (*Gripper* follows the tool).
 - **Joints**: drag a slider and release it. The arm moves to that angle with a real `movej`.
 - **Gripper**: Open/Close. Closing on an object makes the arm pick it up.
-- **Run pick and place** sends a real URScript program built from the live scene and stacks the teal cube on the orange one.
+- **Run pick and place** sends a real URScript program built from the live scene and moves the green cube to another spot on the mat (or stacks it on a second cube, if you add one).
 - **Path** shows the dashed route of the moves that are queued but haven't run yet.
 - **Activity** (bottom right) lists every command and where it came from: *MCP* (an agent), *URScript*, *Panel* or *Safety*.
 
@@ -88,7 +88,7 @@ Arguments can be a JSON object or `key=value` pairs. Watch the arm move in the b
 npm run demo
 ```
 
-A small "agent" calls the MCP tools to find the cubes, pick up `cube-1` and stack it on `cube-2`, printing every tool call.
+A small "agent" adds a second cube (`cube-2`), then calls the MCP tools to pick up the green `cube-1` and stack it on `cube-2`, printing every tool call.
 
 ### b2) Scripted sequences (coordinated moves + checks)
 
@@ -170,7 +170,7 @@ Keep the viewer open next to the Inspector so you can see each call act on the a
   }
   ```
 
-Then ask the model something like *"Look at the scene and stack the teal cube on the orange cube."*
+Then ask the model something like *"Look at the scene and move the green cube 10 cm to the left."*
 
 ### f) Talk to it like a real UR controller
 
@@ -191,7 +191,7 @@ nc localhost 29999
 
 ```bash
 npm install @mimik/agent-kit
-node examples/agent-kit-agent.js "Pick up cube-1 and put it on cube-2"
+node examples/agent-kit-agent.js "Pick up the green cube and put it 10 cm to the left"
 ```
 
 The LLM comes from `LLM_ENDPOINT` (any OpenAI-compatible endpoint with tool calling). By default it uses mimOE's local inference at `http://localhost:8083/mimik-ai/openai/v1/chat/completions`. See the top of the file for the other settings.

@@ -15,7 +15,7 @@
 ## How a request flows
 
 ```
-"Stack the teal cube on the orange one"
+"Move the green cube 10 cm to the left"
         │
         ▼
  Agent mim (agent-kit) ──► local LLM in mimOE (/mimik-ai/openai/v1)
@@ -37,7 +37,7 @@ The key message for a proposal: the agent doesn't care whether the tools belong 
 3. Point to make: *"One small mim turned a device into a set of tools any AI agent can use. There's no cloud in the loop."*
 
 **Act 2: local AI drives it (3 min)**
-1. Run the agent with mimOE's on-device LLM: `node examples/agent-kit-agent.js "Pick up the teal cube and put it on the orange one"`.
+1. Run the agent with mimOE's on-device LLM: `node examples/agent-kit-agent.js "Pick up the green cube and put it 10 cm to the left"`.
 2. The activity panel shows each tool call tagged **MCP** as it happens.
 3. Point to make: *"Planning and execution happen on the edge. It's private, fast, and keeps working offline."*
 
