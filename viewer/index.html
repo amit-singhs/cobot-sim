@@ -67,6 +67,47 @@
           <button class="btn ghost" id="reset">Reset scene</button>
         </div>
       </section>
+
+      <!-- Scenario 2 only: shown when started with --maintenance (npm run start:maintenance / viewer:mimoe:maintenance) or ?maintenance=1 -->
+      <section class="group maint" id="maint" aria-labelledby="h-maint" hidden>
+        <h2 id="h-maint">Maintenance demo <span class="tag">simulated wear</span></h2>
+        <label class="maint-line">
+          <span>Joint</span>
+          <select id="m-joint">
+            <option value="base">J1 Base</option>
+            <option value="shoulder" selected>J2 Shoulder</option>
+            <option value="elbow">J3 Elbow</option>
+            <option value="wrist1">J4 Wrist 1</option>
+            <option value="wrist2">J5 Wrist 2</option>
+            <option value="wrist3">J6 Wrist 3</option>
+          </select>
+        </label>
+        <label class="speed">
+          <span>Wear</span>
+          <input type="range" id="m-wear" min="0" max="100" step="5" value="60" />
+          <output id="m-wear-out">60%</output>
+        </label>
+        <div class="row">
+          <button class="btn" id="m-apply">Set now</button>
+          <button class="btn" id="m-ramp">Ramp over</button>
+          <select id="m-over" aria-label="Ramp duration">
+            <option value="30">30 s</option>
+            <option value="60">1 min</option>
+            <option value="120" selected>2 min</option>
+            <option value="300">5 min</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn ghost" id="m-reset">Reset all joints</button>
+        </div>
+        <dl class="maint-read" id="m-read">
+          <div><dt>Actual</dt><dd id="m-actual">–</dd></div>
+          <div><dt>Expected</dt><dd id="m-target">–</dd></div>
+          <div><dt>Extra</dt><dd id="m-gap">–</dd></div>
+          <div><dt>Temp</dt><dd id="m-temp">–</dd></div>
+        </dl>
+        <p class="maint-note" id="m-note">Raises the joint's motor current like a worn bearing. Agents can't see or change this setting; they only see the current it causes.</p>
+      </section>
     </div>
   </aside>
 

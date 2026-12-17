@@ -19,6 +19,7 @@ import {
   gripperPosition255, gripperSpeed, gripperForce,
 } from './robot.js';
 import { runUrscript } from './urscript.js';
+import { jointTelemetry, jointIndexOf } from './telemetry.js';
 
 var M = ROBOT_MODEL;
 var JOINT_NAMES = ['base', 'shoulder', 'elbow', 'wrist1', 'wrist2', 'wrist3'];
@@ -183,6 +184,20 @@ export var COMMANDS = {
     run: function (state, args, t) {
       var s = describeStatus(state, t);
       return { tcp_pose: s.tcp_pose, rpy_deg: s.tcp_rpy_deg, frame: 'base' };
+    },
+  },
+
+  get_joint_telemetry: {
+    description: 'Motor telemetry per joint, like a real UR controller reports over RTDE: actual and target (expected) current in A, torque in Nm, temperature in °C, plus angle and speed. A healthy joint draws about its target current; a gap that keeps growing means extra friction (wear). Read-only. Optionally pass one joint.',
+    params: {
+      joint: { type: 'string', optional: true, description: 'Only this joint: base, shoulder, elbow, wrist1, wrist2, wrist3 (or 0-5). Leave out for all six.' },
+    },
+    run: function (state, args, t) {
+      var all = jointTelemetry(state, t);
+      if (args.joint === undefined || args.joint === null || args.joint === '') return all;
+      var i = jointIndexOf(args.joint);
+      all.joints = [all.joints[i]];
+      return all;
     },
   },
 

@@ -812,7 +812,7 @@ Example result:
 
 ```json
 {
-  "id": "cube-2-188",
+  "id": "cube-2-625",
   "shape": "cube",
   "size": [0.04, 0.04, 0.04],
   "color": "#d7263d",
@@ -895,4 +895,14 @@ Example result:
   }
 }
 ```
+
+### Other
+
+#### `get_joint_telemetry`
+
+Motor telemetry per joint, like a real UR controller reports over RTDE: actual and target (expected) current in A, torque in Nm, temperature in °C, plus angle and speed. A healthy joint draws about its target current; a gap that keeps growing means extra friction (wear). Read-only. Optionally pass one joint.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `joint` | string | no | Only this joint: base, shoulder, elbow, wrist1, wrist2, wrist3 (or 0-5). Leave out for all six. |
 

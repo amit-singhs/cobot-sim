@@ -8,3 +8,4 @@ export {
 } from './robot.js';
 export { COMMANDS, executeCommand, downOrientation, parsePose, JOINT_NAMES } from './commands.js';
 export { parseUrscript, runUrscript } from './urscript.js';
+export { jointTelemetry, setWear, describeWear, wearAt, jointIndexOf } from './telemetry.js';

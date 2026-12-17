@@ -202,7 +202,7 @@ The LLM comes from `LLM_ENDPOINT` (any OpenAI-compatible endpoint with tool call
 npm test
 ```
 
-The tests cover kinematics, the motion queue, pick and place, protective stops, the URScript interpreter, MCP over HTTP, and the URScript and dashboard ports.
+The tests cover kinematics, the motion queue, pick and place, protective stops, the URScript interpreter, MCP over HTTP, the URScript and dashboard ports, and joint telemetry with the read-only MCP door and simulated wear (section 4b).
 
 ---
 
@@ -323,10 +323,10 @@ On mimOE the simulator runs as a **mim** and its MCP endpoint lives at `http://<
    npm run mim:deploy          # finds the simulator at localhost:8083/api/cobot-sim/v1/mcp by itself
    ```
 
-   When the gesture detector sees a pinch (or hears "grip"), it calls task-skills. Use the Mac's IP if it runs on another machine:
+   When the gesture detector sees a pinch (or hears "grip"), it calls task-skills. Use this computer's IP if it runs on another machine:
 
-   - plain HTTP: `POST http://<mac-ip>:8083/api/task-skills/v1/gesture/pick-place`. You get `200` when the move is done (about 9 s), or `409` if the arm is still busy, in which case ignore that pinch;
-   - or MCP: endpoint `http://<mac-ip>:8083/api/task-skills/v1/mcp`, tool `gesture_pick_place`, no arguments.
+   - plain HTTP: `POST http://<computer-ip>:8083/api/task-skills/v1/gesture/pick-place`. You get `200` when the move is done (about 9 s), or `409` if the arm is still busy, in which case ignore that pinch;
+   - or MCP: endpoint `http://<computer-ip>:8083/api/task-skills/v1/mcp`, tool `gesture_pick_place`, no arguments.
 
    Quick check (the cube should move in the 3D view):
 
@@ -334,12 +334,79 @@ On mimOE the simulator runs as a **mim** and its MCP endpoint lives at `http://<
    curl -X POST http://localhost:8083/api/task-skills/v1/gesture/pick-place
    ```
 
-   If it works on the Mac but not from another machine, check that mimOE accepts network connections and that the firewall allows port 8083.
+   If it works on this computer but not from another machine, check that mimOE accepts network connections and that the firewall allows port 8083.
 
 Before deploying, you can check that the bundle runs in Duktape, the JavaScript engine mimOE uses for mims:
 
 ```bash
 pip install dukpy && python3 tools/duktape-check.py
+```
+
+---
+
+## 4b. Joint telemetry and the maintenance demo (scenario 2)
+
+A real UR controller reports each joint's motor current, torque and temperature. The simulator does the same, so a
+monitoring agent can spot a joint that starts working harder (wear) before it fails.
+
+### What the simulator offers
+
+| | Where | Who uses it |
+|---|---|---|
+| **`get_joint_telemetry`** MCP tool | both MCP doors | per joint: `actual_current_a`, `target_current_a` (what a healthy joint needs for this pose, load and motion), `torque_nm`, `temperature_c`, angle, speed. Like RTDE's `actual_current` / `target_current` |
+| **Read-only MCP door** `POST …/observe/mcp` | `http://<device>:8083/api/cobot-sim/v1/observe/mcp` | monitoring agents (the phone). Only tools that can't move or change the robot: telemetry, status, joint positions, TCP pose, scene, kinematics. Motion tools are neither listed nor callable there |
+| **Full MCP door** `POST …/mcp` | unchanged | everything else (agents that control the arm, task-skills, scenario 1) |
+| **Simulated wear** `GET/POST …/sim/wear` | simulator only, not an MCP tool | the maintenance panel in the viewer. Raises one joint's current like a worn bearing. Agents never see this setting, only the current it causes |
+
+How the numbers are made: gravity load from the arm's pose and the gripper and payload, plus inertia and friction from
+the planned motion, divided by each joint's torque constant. They're realistic in size for a UR5e-class arm, not a
+calibrated model. Wear adds friction (more at speed) and heat.
+
+### Run the maintenance demo
+
+The **Maintenance demo** panel appears in the viewer only when you start the simulator in maintenance mode. Normal
+runs (and scenario 1) never show it.
+
+**Locally (no mimOE):**
+
+```bash
+npm run start:maintenance          # simulator + viewer on http://localhost:8090, wear panel on
+```
+
+**On mimOE** (deploy the updated mim once, then open the viewer in maintenance mode):
+
+```bash
+npm run mim:build
+npm run mim:deploy -- --redeploy   # replaces the running cobot-sim with this version
+npm run viewer:mimoe:maintenance   # viewer on :8090 with the wear panel, talking to the mim on mimOE
+```
+
+You can also add `?maintenance=1` to any viewer URL.
+
+**In the panel:** pick a joint (J2 Shoulder is preselected), choose a wear level, then press **Set now** (jump) or
+**Ramp over** (rise slowly over 30 s to 5 min; best for the demo). It shows the joint's actual vs expected current
+and temperature live. **Reset all joints** makes the arm healthy again.
+
+The monitoring side, the `joint-health` mim that runs on a phone, is in the
+[mimoe-robot-demos](https://github.com/amit-singhs/mimoe-robot-demos) repo under `scenario-2-maintenance/`.
+
+### Try it with curl
+
+```bash
+B=http://localhost:8083/api/cobot-sim/v1        # or http://localhost:8090/api/cobot-sim/v1 locally
+
+# telemetry through the read-only door
+curl -s -X POST $B/observe/mcp -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_joint_telemetry","arguments":{"joint":"shoulder"}}}'
+
+# the read-only door refuses motion
+curl -s -X POST $B/observe/mcp -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"movej","arguments":{"q":[0,0,0,0,0,0]}}}'
+
+# simulated wear: ramp the shoulder to 80 % over 2 minutes, read it, reset
+curl -s -X POST $B/sim/wear -H 'content-type: application/json' -d '{"joint":"shoulder","ramp_to":80,"over_s":120}'
+curl -s $B/sim/wear
+curl -s -X POST $B/sim/wear -H 'content-type: application/json' -d '{"reset":true}'
 ```
 
 ---
@@ -350,9 +417,11 @@ pip install dukpy && python3 tools/duktape-check.py
 cobot-sim/
 ├── core/              Simulation engine, shared by the mim, the viewer and the tests
 │   └── src/           kinematics (FK + analytic IK), motion planner, gripper, collisions,
-│                      command definitions (one per MCP tool), URScript interpreter
+│                      command definitions (one per MCP tool), URScript interpreter,
+│                      joint telemetry + simulated wear (telemetry.js)
 ├── mim/               The mimik mim: MCP server built with @mimik/mcp-kit
 │   ├── src/           mimOE entry point (mimikModule.exports), routes, MCP tools
+│   │                  (full door /mcp and read-only door /observe/mcp)
 │   ├── config/        mimOE packaging (default.yml) and start settings (start.json)
 │   └── scripts/       deploy.sh (MCM API: upload image, start mim)
 ├── viewer/            Three.js 3D viewer and control panel (Vite)

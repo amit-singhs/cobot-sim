@@ -216,3 +216,16 @@ body.ui-hidden .pendant, body.ui-hidden .look, body.ui-hidden .feed, body.ui-hid
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 body:not(.ui-hidden) .legend { left: 344px; }
+
+/* maintenance demo (scenario 2) */
+.maint h2 .tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(217,164,0,0.16); color: #7a5c00; font-weight: 600; font-size: 11px; }
+.maint-line { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--ink-2); }
+.maint select { font: inherit; color: inherit; padding: 5px 8px; border-radius: var(--radius-ctl); border: 1px solid var(--line); background: #fff; }
+.maint .row { grid-template-columns: 1fr 1fr auto; }
+.maint .row .btn.ghost { grid-column: 1 / -1; }
+.maint-read { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 0; }
+.maint-read div { padding: 5px 6px; background: rgba(255,255,255,0.6); border-radius: 7px; }
+.maint-read dt { color: var(--ink-3); font-size: 11px; }
+.maint-read dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.maint-read dd.hot { color: var(--danger); }
+.maint-note { margin: 8px 0 0; color: var(--ink-3); font-size: 11.5px; }
