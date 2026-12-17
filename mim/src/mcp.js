@@ -14,6 +14,7 @@ import { McpServer } from '@mimik/mcp-kit';
 import { COMMANDS } from '../../core/src/index.js';
 
 export var SERVER_INFO = { name: 'cobot-sim', version: '1.0.0' };
+export var OBSERVE_SERVER_INFO = { name: 'cobot-sim-observe', version: '1.0.0' };
 
 function propSchema(spec) {
   var s = { type: spec.type || 'string' };
@@ -38,12 +39,21 @@ export function jsonSchemaFor(params) {
   return schema;
 }
 
+/** Commands that never move the arm or change the simulator (safe to give to observers). */
+export function readOnlyCommandNames() {
+  return Object.keys(COMMANDS).filter(function (name) { return !COMMANDS[name].mutates; });
+}
+
 /**
- * @param invoke function(commandName, args) -> Promise<result object>; rejects on error
+ * @param invoke  function(commandName, args) -> Promise<result object>; rejects on error
+ * @param options { readOnly: true } → only the read-only commands are published
+ *                (the "observe" door used by monitoring agents such as a phone)
  */
-export function createMcpServer(invoke) {
-  var server = new McpServer(SERVER_INFO);
-  Object.keys(COMMANDS).forEach(function (name) {
+export function createMcpServer(invoke, options) {
+  var readOnly = !!(options && options.readOnly);
+  var server = new McpServer(readOnly ? OBSERVE_SERVER_INFO : SERVER_INFO);
+  var names = readOnly ? readOnlyCommandNames() : Object.keys(COMMANDS);
+  names.forEach(function (name) {
     var cmd = COMMANDS[name];
     server.tool(name, cmd.description, jsonSchemaFor(cmd.params), function (args) {
       return invoke(name, args || {}).then(function (result) {

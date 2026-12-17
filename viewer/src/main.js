@@ -226,6 +226,52 @@ function toggle(id, initial, fn) {
 toggle('t-path', true, (v) => { showPath = v; pathLine.visible = v; targetMarker.visible = v && targetMarker.userData.has; });
 toggle('t-grid', false, (v) => { env.grid.visible = v; });
 
+/* ------------------------------------------- maintenance demo (scenario 2) */
+// Only shown when the simulator runs in maintenance mode (npm run start:maintenance,
+// npm run viewer:mimoe:maintenance) or the URL has ?maintenance=1. Scenario 1 never sees it.
+const MAINT = cfg.maintenance === true || params.get('maintenance') === '1';
+if (MAINT) {
+  $('maint').hidden = false;
+  const wearIn = $('m-wear');
+  const showPct = () => { $('m-wear-out').textContent = wearIn.value + '%'; setFill(wearIn); };
+  wearIn.addEventListener('input', showPct);
+  showPct();
+  const joint = () => $('m-joint').value;
+  const label = () => $('m-joint').selectedOptions[0].textContent;
+  const wearCall = async (body, msg) => {
+    try { await link.wear(body); toast(msg); refreshMaint(); } catch (e) { toast(e.message, true); }
+  };
+  $('m-apply').onclick = () => wearCall({ joint: joint(), level: +wearIn.value }, `${label()}: wear set to ${wearIn.value}%`);
+  $('m-ramp').onclick = () => {
+    const over = +$('m-over').value;
+    wearCall({ joint: joint(), ramp_to: +wearIn.value, over_s: over }, `${label()}: wear rising to ${wearIn.value}% over ${over >= 60 ? over / 60 + ' min' : over + ' s'}`);
+  };
+  $('m-reset').onclick = () => wearCall({ reset: true }, 'All joints back to healthy');
+  $('m-joint').onchange = () => refreshMaint();
+
+  let busy = false;
+  async function refreshMaint() {
+    if (busy || !link.online) return;
+    busy = true;
+    try {
+      const [tele, wear] = await Promise.all([link.observe('get_joint_telemetry', { joint: joint() }), link.wear()]);
+      const j = tele.joints[0];
+      const extra = Math.abs(j.actual_current_a) - Math.abs(j.target_current_a);
+      $('m-actual').textContent = Math.abs(j.actual_current_a).toFixed(2) + ' A';
+      $('m-target').textContent = Math.abs(j.target_current_a).toFixed(2) + ' A';
+      $('m-gap').textContent = (extra >= 0 ? '+' : '') + extra.toFixed(2) + ' A';
+      $('m-gap').classList.toggle('hot', extra > 0.15);
+      $('m-temp').textContent = j.temperature_c.toFixed(0) + ' °C';
+      const w = wear.joints.find((x) => x.name === joint());
+      $('m-note').textContent = w.ramp_s_left > 0
+        ? `${label()} wear ${w.wear_pct}% → ${w.target_pct}% (${Math.ceil(w.ramp_s_left)} s left).`
+        : `${label()} wear ${w.wear_pct}%. Agents only see the current it causes, never this setting.`;
+    } catch (e) { /* simulator offline: the status bar already says so */ }
+    busy = false;
+  }
+  setInterval(refreshMaint, 1000);
+}
+
 // endpoint footer
 const mcpUrl = new URL(API.replace(/\/$/, '') + '/mcp', location.href).href;
 $('mcp-url').textContent = mcpUrl;

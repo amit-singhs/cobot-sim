@@ -15,6 +15,7 @@
  * Usage: node dev-server/server.js [--port 8090] [--name "Cell A"] [--color safety_orange]
  *                                 [--body white] [--urscript-port 30002] [--dashboard-port 29999]
  *                                 [--api http://localhost:8083/api/cobot-sim/v1] [--fresh]
+ *                                 [--maintenance]   (scenario 2: shows the joint-wear panel in the viewer)
  */
 import http from 'node:http';
 import net from 'node:net';
@@ -61,6 +62,7 @@ export async function startServer(options = {}) {
   const urPort = options.urscriptPort ?? Number(process.env.URSCRIPT_PORT ?? 30002);
   const dashPort = options.dashboardPort ?? Number(process.env.DASHBOARD_PORT ?? 29999);
   const quiet = !!options.quiet;
+  const maintenance = !!options.maintenance;
   const log = (...a) => { if (!quiet) console.log(...a); };
 
   /* ---------------------------------------------- mim (local or remote) */
@@ -124,7 +126,7 @@ export async function startServer(options = {}) {
       }
       if (pathname === '/viewer-config.json') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ api: API_PREFIX, mode: remoteApi ? 'mimoe-proxy' : 'local', remote: remoteApi }));
+        res.end(JSON.stringify({ api: API_PREFIX, mode: remoteApi ? 'mimoe-proxy' : 'local', remote: remoteApi, maintenance }));
         return;
       }
       // static viewer
@@ -242,6 +244,8 @@ export async function startServer(options = {}) {
   log(`  Mode          : ${remoteApi ? 'viewer + proxy to mimOE mim at ' + remoteApi : 'local mimOE emulation (mim/src running in Node)'}`);
   log(`  3D viewer     : ${base}/`);
   log(`  MCP endpoint  : ${base}${API_PREFIX}/mcp   (POST, JSON-RPC 2.0)`);
+  log(`  Read-only MCP : ${base}${API_PREFIX}/observe/mcp   (telemetry + status, cannot move the arm)`);
+  if (maintenance) log('  Maintenance   : joint-wear panel ON in the viewer (scenario 2)');
   if (urServer) log(`  URScript port : tcp://localhost:${urServer.address().port}`);
   if (dashServer) log(`  Dashboard     : tcp://localhost:${dashServer.address().port}`);
   log('');
@@ -270,6 +274,7 @@ if (isMain) {
     body: a.body,
     api: a.api,
     fresh: !!a.fresh,
+    maintenance: !!a.maintenance,
     instance: a.instance,
     urscriptPort: a['urscript-port'] !== undefined ? (a['urscript-port'] === 'off' ? false : Number(a['urscript-port'])) : undefined,
     dashboardPort: a['dashboard-port'] !== undefined ? (a['dashboard-port'] === 'off' ? false : Number(a['dashboard-port'])) : undefined,

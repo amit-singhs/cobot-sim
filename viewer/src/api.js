@@ -55,6 +55,30 @@ export class SimLink {
     loop();
   }
 
+  /** Read-only MCP endpoint (same tools a monitoring agent gets). */
+  async observe(name, args = {}) {
+    const resp = await fetch(this.base + '/observe/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: this.id++, method: 'tools/call', params: { name, arguments: args } }),
+    });
+    const msg = await resp.json();
+    if (msg.error) throw new Error(msg.error.message);
+    const text = msg.result.content.map((c) => c.text).join('\n');
+    if (msg.result.isError) throw new Error(text.replace(/^Error:\s*/, ''));
+    return JSON.parse(text);
+  }
+
+  /** Simulator-only wear control (scenario 2). No body = read; body = set/ramp/reset. */
+  async wear(body) {
+    const resp = await fetch(this.base + '/sim/wear', body ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    } : { cache: 'no-store' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+    return data;
+  }
+
   /** Call an MCP tool; resolves to the parsed result, rejects with the tool's error text. */
   async tool(name, args = {}) {
     const resp = await fetch(this.base + '/mcp', {

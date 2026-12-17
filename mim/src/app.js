@@ -7,20 +7,26 @@
  *
  * Routes (relative to the mim base path, e.g. /api/cobot-sim/v1):
  *   POST /mcp          MCP JSON-RPC 2.0 endpoint (tools/list, tools/call, ...)
+ *   POST /observe/mcp  Read-only MCP endpoint: only tools that can't move the arm
+ *                      (status, joint positions, telemetry, scene). Give this one
+ *                      to monitoring agents, e.g. a phone running diagnostics.
+ *   GET  /sim/wear     Simulated joint wear (simulator-only, for maintenance demos)
+ *   POST /sim/wear     Set or ramp a joint's wear: {joint, level} | {joint, ramp_to, over_s} | {reset}
  *   GET  /state        Full simulator state for the 3D viewer (?since=<rev>)
  *   POST /urscript     Run a URScript program (text/plain body)
  *   GET  /healthcheck  Liveness + basic info
  *   GET  /             Service description
  */
 import {
-  createInitialState, advance, executeCommand, nowSec, describeStatus, COMMANDS,
+  createInitialState, advance, executeCommand, nowSec, describeStatus, COMMANDS, setWear, describeWear,
 } from '../../core/src/index.js';
-import { createMcpServer, SERVER_INFO } from './mcp.js';
+import { createMcpServer, SERVER_INFO, readOnlyCommandNames } from './mcp.js';
 
 var STATE_KEY = 'cobot-sim-state';
 var currentContext = null;
 var currentSource = 'mcp';
 var mcpServer = null;
+var observeServer = null;
 
 /* ------------------------------------------------------------ helpers */
 
@@ -94,6 +100,18 @@ function getMcp() {
   return mcpServer;
 }
 
+/** Read-only door: refuses anything that could move or change the robot, even if asked by name. */
+function invokeReadOnly(name, args) {
+  var cmd = COMMANDS[name];
+  if (!cmd || cmd.mutates) return Promise.reject(new Error('"' + name + '" is not available on the read-only endpoint.'));
+  return invokeCommand(name, args);
+}
+
+function getObserveMcp() {
+  if (!observeServer) observeServer = createMcpServer(invokeReadOnly, { readOnly: true });
+  return observeServer;
+}
+
 function send(res, status, body, contentType) {
   res.statusCode = status;
   if (res.setHeader) {
@@ -133,7 +151,7 @@ function bodyText(req) {
 
 /* ------------------------------------------------------------- routes */
 
-function handleMcp(context, req, res) {
+function handleMcp(context, req, res, serverOf) {
   var text = bodyText(req);
   var msg;
   try { msg = JSON.parse(text); } catch (e) {
@@ -151,7 +169,7 @@ function handleMcp(context, req, res) {
       return Promise.resolve({ jsonrpc: '2.0', id: m.id, result: {} });
     }
     if (m && m.method && m.method.indexOf('notifications/') === 0) return Promise.resolve(null);
-    return getMcp().handleMcpRequest(m);
+    return (serverOf || getMcp)().handleMcpRequest(m);
   };
 
   var results = [];
@@ -203,6 +221,19 @@ export function handle(context, req, res) {
     if (method === 'OPTIONS') { send(res, 204, null); return Promise.resolve(); }
     if (route === '/mcp' && method === 'POST') p = handleMcp(context, req, res);
     else if (route === '/mcp') { send(res, 405, { error: 'Use POST for MCP JSON-RPC requests (Streamable HTTP, JSON responses).' }); p = Promise.resolve(); }
+    else if (route === '/observe/mcp' && method === 'POST') { currentSource = 'observe'; p = handleMcp(context, req, res, getObserveMcp); }
+    else if (route === '/observe/mcp') { send(res, 405, { error: 'Use POST for MCP JSON-RPC requests.' }); p = Promise.resolve(); }
+    else if (route === '/sim/wear' && method === 'GET') {
+      p = loadState(context).then(function (s) { send(res, 200, describeWear(s, nowSec())); });
+    } else if (route === '/sim/wear' && method === 'POST') {
+      var spec;
+      try { spec = JSON.parse(bodyText(req) || '{}'); } catch (e) { spec = null; }
+      if (!spec) { send(res, 400, { error: 'Send JSON: {joint, level} or {joint, ramp_to, over_s} or {reset: true}' }); p = Promise.resolve(); }
+      else {
+        p = withState(context, function (state, t) { return setWear(state, spec, t); })
+          .then(function (r) { send(res, 200, r); }, function (e) { send(res, 400, { error: e.message }); });
+      }
+    }
     else if (route === '/state' && method === 'GET') p = handleState(context, req, res);
     else if (route === '/urscript' && method === 'POST') p = handleUrscript(context, req, res);
     else if (route === '/healthcheck') {
@@ -217,7 +248,8 @@ export function handle(context, req, res) {
       send(res, 200, {
         service: 'cobot-sim — 6-DOF collaborative robot arm simulator (UR5e + Robotiq 2F-85 class)',
         mcp: { endpoint: 'POST ./mcp', protocol: 'MCP JSON-RPC 2.0 over HTTP (mimik @mimik/mcp-kit)', tools: Object.keys(COMMANDS) },
-        endpoints: ['POST ./mcp', 'GET ./state', 'GET ./status', 'POST ./urscript', 'GET ./healthcheck'],
+        observe_mcp: { endpoint: 'POST ./observe/mcp', note: 'Read-only: tools that cannot move the arm', tools: readOnlyCommandNames() },
+        endpoints: ['POST ./mcp', 'POST ./observe/mcp', 'GET ./state', 'GET ./status', 'POST ./urscript', 'GET ./sim/wear', 'POST ./sim/wear', 'GET ./healthcheck'],
       });
       p = Promise.resolve();
     } else {

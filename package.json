@@ -14,15 +14,17 @@
   "scripts": {
     "start": "npm run build:viewer && node dev-server/server.js",
     "serve": "node dev-server/server.js",
+    "start:maintenance": "npm run build:viewer && node dev-server/server.js --maintenance",
     "dev": "node dev-server/dev.js",
     "build:viewer": "npm run build --workspace viewer",
-    "test": "node --test core/test/core.test.mjs dev-server/test/mcp.test.mjs",
+    "test": "node --test core/test/core.test.mjs dev-server/test/mcp.test.mjs dev-server/test/telemetry.test.mjs",
     "mcp": "node tools/mcp-cli.js",
     "demo": "node tools/demo-pick-place.js",
     "bridge": "node dev-server/stdio-bridge.js",
     "mim:build": "npm run build --workspace mim && npm run package --workspace mim",
     "mim:deploy": "npm run deploy --workspace mim",
     "viewer:mimoe": "node dev-server/server.js --api http://localhost:8083/api/cobot-sim/v1",
+    "viewer:mimoe:maintenance": "node dev-server/server.js --api http://localhost:8083/api/cobot-sim/v1 --maintenance",
     "docs": "node tools/gen-command-reference.js --write",
     "sequence": "node tools/run-sequence.js"
   }

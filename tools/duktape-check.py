@@ -22,6 +22,8 @@ if not os.path.exists(bundle_path):
 
 js = dukpy.JSInterpreter()
 js.evaljs(r'''
+// mimOE's Duktape is ES5: remove the ES2015 Math functions this test engine has, so using them fails here too.
+(function () { var m = ['tanh','sinh','cosh','asinh','acosh','atanh','sign','hypot','cbrt','log2','log10','log1p','expm1','trunc','fround','clz32','imul']; for (var i = 0; i < m.length; i++) { try { delete Math[m[i]]; } catch (e) {} } })();
 var mimikModule = {};
 var __store = {};
 var __ctx = { env: { ROBOT_NAME: 'DuktapeBot', ROBOT_COLOR: 'safety_orange' }, info: { httpPort: 8083 },
@@ -71,5 +73,19 @@ check('unreachable pose reported as tool error', r.get('isError') is True)
 st = call('GET', '/state')
 state = json.loads(st['body'])['state']
 check('state persisted in storage (rev %d, %d queued)' % (state['rev'], len(state['segments'])), len(state['segments']) >= 2)
+# joint telemetry, read-only door, simulated wear
+r = tool('get_joint_telemetry', {'joint': 'shoulder'})
+if r.get('isError'):
+    check('get_joint_telemetry -> ' + r['content'][0]['text'][:120], False)
+else:
+    tj = json.loads(r['content'][0]['text'])['joints'][0]
+    check('get_joint_telemetry -> shoulder %.2f A' % tj['actual_current_a'], isinstance(tj['actual_current_a'], (int, float)))
+obs = json.loads(call('POST', '/observe/mcp', {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/list'})['body'])['result']['tools']
+obs_names = [t['name'] for t in obs]
+check('read-only door: %d tools, no motion' % len(obs), 'get_joint_telemetry' in obs_names and 'movej' not in obs_names and 'gripper_close' not in obs_names)
+bad = json.loads(call('POST', '/observe/mcp', {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call', 'params': {'name': 'movej', 'arguments': {'q': [0, 0, 0, 0, 0, 0]}}})['body'])
+check('read-only door refuses movej', 'error' in bad or bad.get('result', {}).get('isError') is True)
+w = call('POST', '/sim/wear', {'joint': 'shoulder', 'ramp_to': 50, 'over_s': 60})
+check('POST /sim/wear', w['status'] == 200 and json.loads(w['body'])['joints'][1]['target_pct'] == 50)
 print('\nAll good — the bundle runs in Duktape.' if ok else '\nSome checks failed.')
 sys.exit(0 if ok else 1)
